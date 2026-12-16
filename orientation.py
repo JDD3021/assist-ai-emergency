@@ -1,0 +1,68 @@
+"""Étape 2 : orienter le patient vers le bon centre de santé.
+
+Pas d'IA ici : de la logique Python simple, prévisible et testable.
+1. On trouve la ZONE du patient à partir de son quartier.
+2. On choisit un centre dans cette zone selon la PRIORITÉ :
+   - rouge  -> obligatoirement un centre AVEC urgences
+   - orange -> un centre avec urgences si possible, sinon un centre de santé
+   - verte  -> un centre de santé de quartier (on désengorge les urgences)
+3. Si la zone n'a pas le bon centre, on cherche dans les zones voisines.
+"""
+import json
+import unicodedata
+from pathlib import Path
+
+from fiche import FicheUrgence
+
+DONNEES = json.loads((Path(__file__).parent / "centres.json").read_text(encoding="utf-8"))
+
+
+def simplifier(texte: str) -> str:
+    """'Agoè Sogbossito' -> 'agoe sogbossito' (minuscules, sans accents)."""
+    texte = unicodedata.normalize("NFD", texte.lower())
+    return "".join(c for c in texte if unicodedata.category(c) != "Mn")
+
+
+def trouver_zone(quartier: str | None) -> str | None:
+    if not quartier:
+        return None
+    q = simplifier(quartier)
+    mots = q.replace("-", " ").split()
+    for zone, quartiers in DONNEES["zones"].items():
+        for nom in quartiers:
+            nom = simplifier(nom)
+            # "agoe sogbossit" (faute de frappe) contient "agoe" -> zone nord
+            if nom in mots or any(m.startswith(nom) or nom.startswith(m) for m in mots if len(m) >= 4):
+                return zone
+    return None
+
+
+def convient(centre: dict, priorite: str) -> bool:
+    if priorite == "rouge":
+        return centre["urgences"]
+    if priorite == "verte":
+        return not centre["urgences"]
+    return True  # orange : tout centre convient
+
+
+def orienter(fiche: FicheUrgence) -> dict | None:
+    """Renvoie le centre conseillé, ou None si on ne trouve rien."""
+    zone = trouver_zone(fiche.quartier) or "centre"  # quartier inconnu : on vise le centre-ville
+    zones_a_essayer = [zone] + DONNEES["voisines"][zone]
+    centres = DONNEES["centres"]
+    if fiche.priorite == "orange":
+        # orange : on préfère un centre avec urgences dans la zone, sinon n'importe lequel
+        centres = sorted(centres, key=lambda c: not c["urgences"])
+    for z in zones_a_essayer:
+        for centre in centres:
+            if centre["zone"] == z and convient(centre, fiche.priorite):
+                return centre
+    return None
+
+
+def message_orientation(fiche: FicheUrgence) -> str:
+    centre = orienter(fiche)
+    if centre is None:
+        return "Nous n'avons pas trouvé de centre adapté. Un soignant va vous rappeler."
+    return (f"Rendez-vous à : {centre['nom']} ({centre['horaires']}). "
+            f"Téléphone : {centre['telephone']}.")

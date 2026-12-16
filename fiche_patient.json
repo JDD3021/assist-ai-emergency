@@ -1,0 +1,11 @@
+{
+  "nom": "Yao",
+  "age": 30,
+  "symptomes": [
+    "fièvre"
+  ],
+  "debut_symptomes": "hier soir",
+  "signes_de_danger": [],
+  "quartier": "Adidogomé",
+  "priorite": "orange"
+}

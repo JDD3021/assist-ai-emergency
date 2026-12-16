@@ -1,0 +1,23 @@
+{
+  "_note": "DONNÉES FICTIVES pour l'entraînement. À remplacer par de vrais centres avant toute démo publique.",
+  "zones": {
+    "nord": ["agoe", "agoè", "sogbossito", "legbassito", "togble", "zanguera", "adetikope"],
+    "ouest": ["adidogome", "adidogomé", "djidjole", "djidjolé", "segbe", "sagbado", "avedji"],
+    "centre": ["tokoin", "be", "bè", "kpota", "nyekonakpoe", "nyékonakpoè", "hanoukope", "kodjoviakope", "amoutive", "amoutivé"],
+    "est": ["baguida", "avepozo", "kpogan", "akodessewa", "akodésséwa", "anfame"]
+  },
+  "centres": [
+    {"nom": "Centre de santé Nord (fictif)",   "zone": "nord",   "urgences": false, "horaires": "7h-19h",  "telephone": "+228 00 00 00 01"},
+    {"nom": "Hôpital Nord (fictif)",           "zone": "nord",   "urgences": true,  "horaires": "24h/24", "telephone": "+228 00 00 00 02"},
+    {"nom": "Centre de santé Ouest (fictif)",  "zone": "ouest",  "urgences": false, "horaires": "7h-19h",  "telephone": "+228 00 00 00 03"},
+    {"nom": "Hôpital Central (fictif)",        "zone": "centre", "urgences": true,  "horaires": "24h/24", "telephone": "+228 00 00 00 04"},
+    {"nom": "Centre de santé Centre (fictif)", "zone": "centre", "urgences": false, "horaires": "7h-19h",  "telephone": "+228 00 00 00 05"},
+    {"nom": "Centre de santé Est (fictif)",    "zone": "est",    "urgences": false, "horaires": "7h-19h",  "telephone": "+228 00 00 00 06"}
+  ],
+  "voisines": {
+    "nord": ["ouest", "centre", "est"],
+    "ouest": ["centre", "nord", "est"],
+    "centre": ["ouest", "est", "nord"],
+    "est": ["centre", "ouest", "nord"]
+  }
+}
