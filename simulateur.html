@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Simulateur SMS – Assistant santé</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eef1f4; margin: 0; padding: 24px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.aide { color: #555; margin: 0 0 20px; font-size: 14px; }
+  .telephones { display: flex; gap: 24px; flex-wrap: wrap; }
+  .tel { width: 320px; height: 560px; background: #fff; border: 10px solid #222; border-radius: 28px;
+         display: flex; flex-direction: column; overflow: hidden; }
+  .entete { background: #222; color: #fff; padding: 8px 12px; font-size: 13px; }
+  .fil { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .bulle { max-width: 80%; padding: 8px 10px; border-radius: 14px; font-size: 14px; line-height: 1.35; }
+  .moi { align-self: flex-end; background: #2f7cf6; color: #fff; }
+  .lui { align-self: flex-start; background: #e6e8eb; }
+  .attente { align-self: flex-start; color: #888; font-size: 12px; }
+  form { display: flex; border-top: 1px solid #ddd; }
+  input { flex: 1; border: 0; padding: 12px; font-size: 14px; outline: none; }
+  button { border: 0; background: #2f7cf6; color: #fff; padding: 0 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Simulateur SMS (numéros fictifs)</h1>
+<p class="aide">Chaque téléphone a son propre numéro et sa propre conversation. Écris un SMS pour commencer.</p>
+<div class="telephones" id="telephones"></div>
+<script>
+const NUMEROS = ["+22890000001", "+22890000002"];  // numéros FICTIFS
+
+function creerTelephone(numero) {
+  const tel = document.createElement("div");
+  tel.className = "tel";
+  tel.innerHTML = `<div class="entete">📱 ${numero}</div><div class="fil"></div>
+    <form><input placeholder="Écrire un SMS..." autocomplete="off"><button>Envoyer</button></form>`;
+  const fil = tel.querySelector(".fil");
+  const champ = tel.querySelector("input");
+
+  function bulle(texte, classe) {
+    const b = document.createElement("div");
+    b.className = "bulle " + classe;
+    b.textContent = texte;
+    fil.appendChild(b);
+    fil.scrollTop = fil.scrollHeight;
+    return b;
+  }
+
+  tel.querySelector("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const texte = champ.value.trim();
+    if (!texte) return;
+    champ.value = "";
+    bulle(texte, "moi");
+    const attente = bulle("l'assistant écrit…", "attente");
+    // On envoie EXACTEMENT le même format qu'Africa's Talking : un formulaire avec from et text.
+    const corps = new URLSearchParams({ from: numero, text: texte });
+    try {
+      const rep = await fetch("/sms", { method: "POST", body: corps });
+      const donnees = await rep.json();
+      attente.remove();
+      donnees.reponses.forEach((r) => bulle(r, "lui"));
+      if (donnees.termine) bulle("— conversation terminée (fiche enregistrée) —", "attente");
+    } catch (err) {
+      attente.textContent = "Erreur : le serveur ne répond pas.";
+    }
+  });
+  return tel;
+}
+
+NUMEROS.forEach((n) => document.getElementById("telephones").appendChild(creerTelephone(n)));
+</script>
+</body>
+</html>
