@@ -37,13 +37,13 @@ def url_note_vocale(file_id: str) -> str:
 
 
 def creer_routes(traiter) -> APIRouter:
-    """`traiter(identifiant, texte, envoyer)` = la logique commune (voir serveur.py)."""
+    """`traiter(identifiant, texte, envoyer)` = la logique commune (voir app/main.py)."""
     router = APIRouter()
 
     def traiter_message(message: dict) -> dict:
         chat_id = str(message["chat"]["id"])
         if "voice" in message:
-            from transcription import transcrire_url
+            from app.audio.transcription import transcrire_url
             envoyer_message(chat_id, "🎧 J'écoute votre message vocal...")
             texte = transcrire_url(url_note_vocale(message["voice"]["file_id"]))
             print(f"  Whisper a compris : {texte!r}")
@@ -53,8 +53,8 @@ def creer_routes(traiter) -> APIRouter:
         else:
             texte = message.get("text", "")
         if texte.startswith("/start"):   # 1er message automatique de Telegram : on (re)commence
-            from conversation import ACCUEIL
-            from stockage import conversations
+            from app.noyau.conversation import ACCUEIL
+            from app.noyau.stockage import conversations
             conversations.pop(f"sms:tg:{chat_id}", None)
             envoyer_message(chat_id, ACCUEIL + " (Vous pouvez écrire ou envoyer une note vocale.)")
             return {}

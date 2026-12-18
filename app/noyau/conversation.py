@@ -6,10 +6,10 @@ l'appel vocal utiliseront tous la MÊME classe. Seul le "tuyau" change.
 """
 from datetime import datetime
 
-from cerveau import (CONSIGNES, NUMERO_URGENCE, QUESTION_DANGER, detecter_dangers,
+from app.noyau.cerveau import (CONSIGNES, NUMERO_URGENCE, QUESTION_DANGER, detecter_dangers,
                      infos_manquantes, nettoyer, tour_de_parole)
-from fiche import FicheUrgence
-from orientation import message_orientation, trouver_zone
+from app.noyau.fiche import FicheUrgence
+from app.noyau.orientation import message_orientation, trouver_zone
 
 ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?"
 

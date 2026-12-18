@@ -3,7 +3,7 @@
 Lancement :
     ollama pull gemma3:4b
     pip install -r requirements.txt
-    python agent.py
+    python -m outils.agent_terminal
 
 Principe : le modèle propose, le code décide.
 - Le LLM comprend ce que dit le patient et remplit la fiche.
@@ -16,8 +16,8 @@ import re
 
 import ollama
 
-from fiche import FicheUrgence, ReponseAgent
-from orientation import message_orientation
+from app.noyau.fiche import FicheUrgence, ReponseAgent
+from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
 # Pour les tests : mets ici TON numéro (le "soignant de garde").

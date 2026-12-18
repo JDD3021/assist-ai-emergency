@@ -13,9 +13,9 @@ import json
 import unicodedata
 from pathlib import Path
 
-from fiche import FicheUrgence
+from app.noyau.fiche import FicheUrgence
 
-DONNEES = json.loads((Path(__file__).parent / "centres.json").read_text(encoding="utf-8"))
+DONNEES = json.loads((Path(__file__).resolve().parents[2] / "donnees" / "centres.json").read_text(encoding="utf-8"))
 
 
 def simplifier(texte: str) -> str:

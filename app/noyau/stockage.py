@@ -11,12 +11,12 @@ import threading
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from conversation import Conversation
-from orientation import orienter
+from app.noyau.conversation import Conversation
+from app.noyau.orientation import orienter
 
 conversations: dict[str, Conversation] = {}   # conversations en cours, clé = canal:numéro
 
-BASE = Path(__file__).parent / "fiches.db"
+BASE = Path(__file__).resolve().parents[2] / "fiches.db"
 _verrou = threading.Lock()
 _db = sqlite3.connect(BASE, check_same_thread=False)
 _db.row_factory = sqlite3.Row

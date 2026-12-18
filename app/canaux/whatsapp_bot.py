@@ -62,7 +62,7 @@ def creer_routes(traiter) -> APIRouter:
     def traiter_message(message: dict) -> None:
         numero = message["from"]
         if message.get("type") == "audio":
-            from transcription import transcrire_fichier
+            from app.audio.transcription import transcrire_fichier
             envoyer_message(numero, "🎧 J'écoute votre message vocal...")
             chemin = telecharger_audio(message["audio"]["id"])
             try:

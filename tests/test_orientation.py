@@ -1,6 +1,6 @@
 """Tests automatiques de l'orientation. Lancement : python -m pytest  (ou : python test_orientation.py)"""
-from fiche import FicheUrgence
-from orientation import orienter, trouver_zone
+from app.noyau.fiche import FicheUrgence
+from app.noyau.orientation import orienter, trouver_zone
 
 
 def test_zones():

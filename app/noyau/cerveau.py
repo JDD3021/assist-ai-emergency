@@ -16,8 +16,8 @@ import re
 
 import ollama
 
-from fiche import FicheUrgence, ReponseAgent
-from orientation import message_orientation
+from app.noyau.fiche import FicheUrgence, ReponseAgent
+from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
 # Pour les tests : mets ici TON numéro (le "soignant de garde").

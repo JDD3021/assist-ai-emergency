@@ -1,6 +1,6 @@
 """Tests de la détection des dangers. Chaque bug trouvé en vrai devient un test,
 pour qu'il ne revienne JAMAIS. Lancement : python test_dangers.py"""
-from cerveau import detecter_dangers as d
+from app.noyau.cerveau import detecter_dangers as d
 
 DOIT_ALERTER = [
     "Mon père a une forte douleur à la poitrine et il a du mal à respirer",

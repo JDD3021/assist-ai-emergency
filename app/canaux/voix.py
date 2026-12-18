@@ -17,9 +17,9 @@ import xml.etree.ElementTree as ET
 from fastapi import APIRouter, Form
 from fastapi.responses import Response
 
-from conversation import ACCUEIL, Conversation
-from stockage import conversations, enregistrer_fiche
-from transcription import transcrire_url
+from app.noyau.conversation import ACCUEIL, Conversation
+from app.noyau.stockage import conversations, enregistrer_fiche
+from app.audio.transcription import transcrire_url
 
 router = APIRouter()
 
