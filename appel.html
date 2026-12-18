@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Simulateur d'appel – Assistant santé</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #eef1f4; display: flex; justify-content: center; padding: 24px; }
+  .tel { width: 340px; background: #fff; border: 10px solid #222; border-radius: 28px; padding: 16px; }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .aide { font-size: 13px; color: #555; margin: 0 0 12px; }
+  #journal { height: 340px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .ia { background: #e6e8eb; padding: 8px 10px; border-radius: 12px; align-self: flex-start; max-width: 85%; }
+  .moi { background: #2f7cf6; color: #fff; padding: 8px 10px; border-radius: 12px; align-self: flex-end; max-width: 85%; }
+  .info { color: #888; font-size: 12px; }
+  button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-size: 15px; margin-top: 8px; cursor: pointer; }
+  #appeler { background: #1faa59; color: #fff; }
+  #fini { background: #2f7cf6; color: #fff; display: none; }
+  #raccrocher { background: #e5484d; color: #fff; display: none; }
+</style>
+</head>
+<body>
+<div class="tel">
+  <h1>📞 Simulateur d'appel</h1>
+  <p class="aide">Imite Africa's Talking : l'IA parle (voix du navigateur), tu réponds au micro, puis « J'ai fini (#) ».</p>
+  <div id="journal"></div>
+  <button id="appeler">Appeler le service santé</button>
+  <button id="fini">J'ai fini de parler (#)</button>
+  <button id="raccrocher">Raccrocher</button>
+</div>
+<script>
+const NUMERO = "+22890000099";          // numéro FICTIF de l'appelant
+const SESSION = "sim-" + Date.now();
+const journal = document.getElementById("journal");
+const bApp = document.getElementById("appeler"), bFini = document.getElementById("fini"), bRacc = document.getElementById("raccrocher");
+let enregistreur = null, morceaux = [];
+
+function ligne(texte, classe) {
+  const d = document.createElement("div"); d.className = classe; d.textContent = texte;
+  journal.appendChild(d); journal.scrollTop = journal.scrollHeight;
+}
+
+// Envoie à /voix EXACTEMENT ce qu'enverrait Africa's Talking (un formulaire).
+async function posterVoix(extra) {
+  const corps = new URLSearchParams({ sessionId: SESSION, isActive: "1", callerNumber: NUMERO, ...extra });
+  const rep = await fetch("/voix", { method: "POST", body: corps });
+  return rep.text();
+}
+
+// Lit les <Say> à voix haute, puis enregistre si la réponse contient <Record>.
+async function executerXml(texteXml) {
+  const doc = new DOMParser().parseFromString(texteXml, "application/xml");
+  const phrases = [...doc.getElementsByTagName("Say")].map((s) => s.textContent);
+  const record = doc.getElementsByTagName("Record").length > 0;
+  for (const p of phrases) { ligne(p, "ia"); await parler(p); }
+  if (record) { await demarrerEnregistrement(); }
+  else { ligne("— l'IA a raccroché —", "info"); fin(); }
+}
+
+function parler(texte) {
+  return new Promise((ok) => {
+    const u = new SpeechSynthesisUtterance(texte); u.lang = "fr-FR";
+    u.onend = ok; u.onerror = ok; speechSynthesis.speak(u);
+  });
+}
+
+async function demarrerEnregistrement() {
+  const flux = await navigator.mediaDevices.getUserMedia({ audio: true });
+  enregistreur = new MediaRecorder(flux); morceaux = [];
+  enregistreur.ondataavailable = (e) => morceaux.push(e.data);
+  enregistreur.onstop = envoyerEnregistrement;
+  enregistreur.start();
+  ligne("🎙️ bip ! parle maintenant…", "info");
+  bFini.style.display = "block";
+}
+
+async function envoyerEnregistrement() {
+  bFini.style.display = "none";
+  enregistreur.stream.getTracks().forEach((t) => t.stop());
+  const form = new FormData(); form.append("audio", new Blob(morceaux, { type: "audio/webm" }), "reponse.webm");
+  const { nom } = await (await fetch("/appel/audio", { method: "POST", body: form })).json();
+  ligne("(enregistrement envoyé, Whisper écoute…)", "info");
+  const xml = await posterVoix({ recordingUrl: location.origin + "/enregistrements/" + nom });
+  await executerXml(xml);
+}
+
+function fin() { bFini.style.display = "none"; bRacc.style.display = "none"; bApp.style.display = "block"; }
+
+bApp.onclick = async () => {
+  bApp.style.display = "none"; bRacc.style.display = "block";
+  ligne("Appel en cours…", "info");
+  await executerXml(await posterVoix({}));
+};
+bFini.onclick = () => enregistreur && enregistreur.stop();
+bRacc.onclick = async () => {
+  speechSynthesis.cancel();
+  if (enregistreur && enregistreur.state === "recording") { enregistreur.onstop = null; enregistreur.stop(); enregistreur.stream.getTracks().forEach((t) => t.stop()); }
+  await fetch("/voix", { method: "POST", body: new URLSearchParams({ sessionId: SESSION, isActive: "0", callerNumber: NUMERO }) });
+  ligne("— tu as raccroché —", "info"); fin();
+};
+</script>
+</body>
+</html>

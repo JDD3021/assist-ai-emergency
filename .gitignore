@@ -1,0 +1,8 @@
+.env
+.venv/
+fiches.db
+enregistrements/
+__pycache__/
+*.pyc
+ngrok.exe
+.pytest_cache/

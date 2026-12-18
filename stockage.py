@@ -1,0 +1,100 @@
+"""Étape 5 : les fiches sont enregistrées dans une vraie base de données (SQLite).
+
+SQLite = une base de données dans un simple fichier (fiches.db). Rien à installer :
+c'est inclus dans Python. Les fiches survivent maintenant au redémarrage du serveur.
+
+Les conversations EN COURS restent en mémoire (elles ne durent que quelques minutes).
+"""
+import json
+import sqlite3
+import threading
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from conversation import Conversation
+from orientation import orienter
+
+conversations: dict[str, Conversation] = {}   # conversations en cours, clé = canal:numéro
+
+BASE = Path(__file__).parent / "fiches.db"
+_verrou = threading.Lock()
+_db = sqlite3.connect(BASE, check_same_thread=False)
+_db.row_factory = sqlite3.Row
+_db.execute("""
+CREATE TABLE IF NOT EXISTS fiches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    recu_le TEXT, telephone TEXT, canal TEXT,
+    nom TEXT, age INTEGER, symptomes TEXT, debut_symptomes TEXT, signes_de_danger TEXT,
+    quartier TEXT, priorite TEXT,
+    centre TEXT, telephone_centre TEXT,
+    rendez_vous TEXT,                 -- date et heure, ou NULL pour les urgences
+    statut TEXT                       -- 'nouveau' | 'pris en charge' | 'terminé'
+)""")
+_db.commit()
+
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+
+
+def _prochain_creneau(centre: str) -> datetime:
+    """Premier créneau libre de 30 min, à partir de demain 8h, jusqu'à 17h, pour ce centre."""
+    jour = (datetime.now() + timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+    pris = {r["rendez_vous"] for r in _db.execute(
+        "SELECT rendez_vous FROM fiches WHERE centre = ? AND rendez_vous IS NOT NULL", (centre,))}
+    creneau = jour
+    while creneau.isoformat(timespec="minutes") in pris:
+        creneau += timedelta(minutes=30)
+        if creneau.hour >= 17:   # journée pleine : jour suivant
+            creneau = (creneau + timedelta(days=1)).replace(hour=8, minute=0)
+    return creneau
+
+
+def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
+    """Enregistre la fiche, alerte le centre (via le tableau de bord) et réserve un rendez-vous.
+
+    Renvoie le message de rendez-vous à envoyer au patient (None pour une urgence :
+    le patient doit y aller TOUT DE SUITE, pas demain)."""
+    f = conv.fiche
+    centre = orienter(f) or {}
+    rdv = None
+    if f.priorite != "rouge" and centre:
+        rdv = _prochain_creneau(centre["nom"])
+    with _verrou:
+        cur = _db.execute(
+            "INSERT INTO fiches (recu_le, telephone, canal, nom, age, symptomes, debut_symptomes, "
+            "signes_de_danger, quartier, priorite, centre, telephone_centre, rendez_vous, statut) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (datetime.now().isoformat(timespec="seconds"), conv.telephone, canal, f.nom, f.age,
+             json.dumps(f.symptomes, ensure_ascii=False), f.debut_symptomes,
+             json.dumps(f.signes_de_danger, ensure_ascii=False), f.quartier, f.priorite,
+             centre.get("nom"), centre.get("telephone"),
+             rdv.isoformat(timespec="minutes") if rdv else None, "nouveau"))
+        _db.commit()
+        numero = cur.lastrowid
+    if rdv is None:
+        return None
+    return (f"📅 Rendez-vous réservé : {JOURS[rdv.weekday()]} {rdv:%d/%m} à {rdv:%Hh%M} "
+            f"au {centre['nom']}. Votre numéro de dossier : {numero}.")
+
+
+def lister_fiches(centre: str | None = None) -> list[dict]:
+    """Les urgences d'abord, puis les nouvelles fiches, puis les plus récentes."""
+    requete = "SELECT * FROM fiches"
+    params: tuple = ()
+    if centre:
+        requete += " WHERE centre = ?"
+        params = (centre,)
+    requete += (" ORDER BY (priorite = 'rouge' AND statut = 'nouveau') DESC, (statut = 'nouveau') DESC, "
+                "CASE priorite WHEN 'rouge' THEN 0 WHEN 'orange' THEN 1 ELSE 2 END, recu_le DESC")
+    lignes = []
+    for r in _db.execute(requete, params):
+        d = dict(r)
+        d["symptomes"] = json.loads(d["symptomes"] or "[]")
+        d["signes_de_danger"] = json.loads(d["signes_de_danger"] or "[]")
+        lignes.append(d)
+    return lignes
+
+
+def changer_statut(numero: int, statut: str) -> None:
+    with _verrou:
+        _db.execute("UPDATE fiches SET statut = ? WHERE id = ?", (statut, numero))
+        _db.commit()

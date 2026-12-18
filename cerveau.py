@@ -37,26 +37,31 @@ Réponds uniquement avec le JSON demandé."""
 # 1. Détection des signes de danger par mots-clés (règle fiable, sans IA)
 # ---------------------------------------------------------------------------
 SIGNES_DANGER = {
-    "douleur à la poitrine": ["douleur à la poitrine", "mal à la poitrine", "douleur dans la poitrine", "douleur thoracique"],
+    "douleur à la poitrine": ["poitrine", "thoracique", "mal au coeur", "mal au cœur", "douleur au coeur",
+                              "douleur au cœur"],
     "difficulté à respirer": ["mal à respirer", "respire mal", "respire difficilement", "difficulté à respirer",
-                              "n'arrive pas à respirer", "essouffl", "étouff"],
+                              "difficultés à respirer", "arrive pas à respirer", "peine à respirer",
+                              "essouffl", "étouff"],
     "perte de connaissance": ["perdu connaissance", "évanoui", "inconscient", "ne répond plus"],
     "convulsions": ["convuls", "crise d'épilepsie"],
     "saignement abondant": ["saigne beaucoup", "saignement abondant", "beaucoup de sang", "hémorragie"],
 }
-NEGATIONS = re.compile(r"\b(pas|non|aucun|aucune|jamais|sans|ni)\b")
+NEGATIONS = re.compile(r"\b(pas|aucun|aucune|jamais|sans|ni)\b")
 
 
 def detecter_dangers(texte: str) -> list[str]:
     """Cherche les signes de danger dans le texte du patient.
 
-    On découpe la phrase en morceaux (virgules, "et", "mais"...) et on ignore
-    les morceaux qui contiennent une négation : "pas de douleur à la poitrine"
-    ne doit PAS déclencher d'alerte.
+    1. On découpe la phrase en morceaux : virgules, "et", "mais", "juste", "sauf", "seulement"...
+       "Non juste des douleurs à la poitrine" -> ["non", "des douleurs à la poitrine"]
+    2. On ignore les morceaux NIÉS : "pas de douleur à la poitrine" ne déclenche rien.
+       Attention : "non" seul n'est PAS une négation du morceau (il répond souvent à une
+       autre question) : c'est ce bug qui a laissé passer "Non juste des douleurs à la poitrine".
+    En cas de doute, on préfère une fausse alerte à une urgence ratée.
     """
     trouves = []
     texte = texte.lower().replace("’", "'")
-    morceaux = re.split(r"[,.;!?]| et | mais ", texte)
+    morceaux = re.split(r"[,.;!?\n]| et | mais | juste | sauf | seulement | par contre | quand même ", texte)
     for morceau in morceaux:
         if NEGATIONS.search(morceau):
             continue
@@ -76,6 +81,7 @@ def tour_de_parole(historique: list[dict]) -> ReponseAgent:
         messages=historique,
         format=ReponseAgent.model_json_schema(),  # <- la sortie structurée
         options={"temperature": 0},               # réponses plus stables
+        keep_alive="30m",                         # garde le modèle en mémoire (pas de rechargement)
     )
     return ReponseAgent.model_validate_json(reponse.message.content)
 

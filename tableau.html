@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tableau de bord – Centre de santé</title>
+<style>
+  :root { --rouge: #d92d20; --orange: #e98a15; --vert: #1f9d55; --fond: #f4f6f8; --texte: #1d2433; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); }
+  header { background: #12324a; color: #fff; padding: 14px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; flex: 1; }
+  select { padding: 6px 8px; border-radius: 6px; border: 0; font-size: 14px; }
+  .compteurs { display: flex; gap: 12px; padding: 16px 24px 0; flex-wrap: wrap; }
+  .compteur { background: #fff; border-radius: 10px; padding: 10px 16px; min-width: 140px; box-shadow: 0 1px 2px #0001; }
+  .compteur b { display: block; font-size: 24px; }
+  main { padding: 16px 24px; display: grid; gap: 12px; }
+  .fiche { background: #fff; border-radius: 10px; padding: 14px 16px; border-left: 6px solid var(--vert);
+           box-shadow: 0 1px 2px #0001; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .fiche.rouge { border-left-color: var(--rouge); }
+  .fiche.orange { border-left-color: var(--orange); }
+  .fiche.rouge.nouveau { animation: clignote 1.2s infinite; }
+  @keyframes clignote { 50% { background: #fdecea; } }
+  .fiche.traitee { opacity: .55; }
+  .titre { font-weight: 600; font-size: 16px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; color: #fff; font-size: 12px; margin-right: 6px; }
+  .badge.rouge { background: var(--rouge); } .badge.orange { background: var(--orange); } .badge.verte { background: var(--vert); }
+  .details { font-size: 14px; color: #475467; line-height: 1.5; }
+  .danger { color: var(--rouge); font-weight: 600; }
+  .actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  button, a.btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; cursor: pointer;
+                  font-size: 14px; text-decoration: none; color: inherit; text-align: center; }
+  button.principal { background: #12324a; color: #fff; border-color: #12324a; }
+  .vide { color: #667085; text-align: center; padding: 40px; }
+  #son { font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏥 Tableau de bord des soignants</h1>
+  <label>Centre : <select id="centre"><option value="">Tous les centres</option></select></label>
+  <button id="son">🔔 Activer le son des urgences</button>
+</header>
+<div class="compteurs">
+  <div class="compteur">🔴 Urgences à traiter<b id="nRouge">0</b></div>
+  <div class="compteur">🆕 Nouvelles fiches<b id="nNouveau">0</b></div>
+  <div class="compteur">📅 Rendez-vous demain<b id="nRdv">0</b></div>
+</div>
+<main id="liste"><div class="vide">Chargement…</div></main>
+<script>
+const liste = document.getElementById("liste");
+const choixCentre = document.getElementById("centre");
+let sonActif = false, rougesConnus = null, contexteAudio = null;
+
+// Le navigateur interdit le son tant que l'utilisateur n'a pas cliqué une fois sur la page.
+document.getElementById("son").onclick = (e) => {
+  sonActif = true; contexteAudio = new AudioContext();
+  e.target.textContent = "🔔 Son activé"; bip();
+};
+function bip() {
+  if (!sonActif) return;
+  const o = contexteAudio.createOscillator(), g = contexteAudio.createGain();
+  o.frequency.value = 880; o.connect(g); g.connect(contexteAudio.destination);
+  g.gain.setValueAtTime(0.3, contexteAudio.currentTime);
+  o.start(); o.stop(contexteAudio.currentTime + 0.4);
+}
+
+function texte(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
+function dateCourte(iso) { return iso ? new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
+
+async function changerStatut(id, statut) {
+  await fetch(`/api/fiches/${id}/statut`, { method: "POST", body: new URLSearchParams({ statut }) });
+  charger();
+}
+
+async function charger() {
+  const centre = choixCentre.value;
+  const fiches = await (await fetch("/api/fiches" + (centre ? "?centre=" + encodeURIComponent(centre) : ""))).json();
+
+  // Nouvelle urgence depuis le dernier chargement ? -> bip
+  const rouges = new Set(fiches.filter(f => f.priorite === "rouge" && f.statut === "nouveau").map(f => f.id));
+  if (rougesConnus && [...rouges].some(id => !rougesConnus.has(id))) bip();
+  rougesConnus = rouges;
+
+  document.getElementById("nRouge").textContent = rouges.size;
+  document.getElementById("nNouveau").textContent = fiches.filter(f => f.statut === "nouveau").length;
+  const demain = new Date(); demain.setDate(demain.getDate() + 1);
+  document.getElementById("nRdv").textContent = fiches.filter(f => f.rendez_vous && new Date(f.rendez_vous).toDateString() === demain.toDateString()).length;
+
+  if (!fiches.length) { liste.innerHTML = '<div class="vide">Aucune fiche pour le moment.</div>'; return; }
+  liste.innerHTML = fiches.map(f => `
+    <div class="fiche ${f.priorite} ${f.statut === "nouveau" ? "nouveau" : "traitee"}">
+      <div>
+        <div class="titre"><span class="badge ${f.priorite}">${f.priorite.toUpperCase()}</span>
+          #${f.id} · ${texte(f.nom || "Nom inconnu")}${f.age ? ", " + f.age + " ans" : ""}</div>
+        <div class="details">
+          ${f.signes_de_danger.length ? `<div class="danger">⚠️ ${texte(f.signes_de_danger.join(", "))}</div>` : ""}
+          🩺 ${texte(f.symptomes.join(", ") || "—")}${f.debut_symptomes ? " · depuis " + texte(f.debut_symptomes) : ""}<br>
+          📍 ${texte(f.quartier || "quartier inconnu")} → ${texte(f.centre || "—")}<br>
+          ${f.rendez_vous ? "📅 RDV " + dateCourte(f.rendez_vous) + "<br>" : ""}
+          📱 ${texte(f.telephone)} (${texte(f.canal)}) · reçu ${dateCourte(f.recu_le)} · <i>${texte(f.statut)}</i>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="btn" href="tel:${texte(f.telephone.replace(/^tg:/, ""))}">📞 Rappeler</a>
+        ${f.statut === "nouveau" ? `<button class="principal" onclick="changerStatut(${f.id}, 'pris en charge')">✅ Pris en charge</button>` : ""}
+        ${f.statut !== "terminé" ? `<button onclick="changerStatut(${f.id}, 'terminé')">Terminé</button>` : ""}
+      </div>
+    </div>`).join("");
+}
+
+(async () => {
+  const centres = await (await fetch("/api/centres")).json();
+  centres.forEach(c => choixCentre.add(new Option(c, c)));
+  choixCentre.onchange = charger;
+  charger();
+  setInterval(charger, 3000);   // mise à jour en direct toutes les 3 secondes
+})();
+</script>
+</body>
+</html>

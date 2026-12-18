@@ -8,6 +8,7 @@ Pas d'IA ici : de la logique Python simple, prévisible et testable.
    - verte  -> un centre de santé de quartier (on désengorge les urgences)
 3. Si la zone n'a pas le bon centre, on cherche dans les zones voisines.
 """
+import difflib
 import json
 import unicodedata
 from pathlib import Path
@@ -34,6 +35,12 @@ def trouver_zone(quartier: str | None) -> str | None:
             # "agoe sogbossit" (faute de frappe) contient "agoe" -> zone nord
             if nom in mots or any(m.startswith(nom) or nom.startswith(m) for m in mots if len(m) >= 4):
                 return zone
+            # Fautes de transcription : "togbe" ~ "togble", "bossitant" contient "bossit" de "sogbossito"
+            for m in mots:
+                if len(m) >= 4 and difflib.SequenceMatcher(None, m, nom).ratio() >= 0.75:
+                    return zone
+                if len(m) >= 6 and len(nom) >= 6 and m[:6] in nom:
+                    return zone
     return None
 
 

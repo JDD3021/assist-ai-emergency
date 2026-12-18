@@ -9,7 +9,7 @@ from datetime import datetime
 from cerveau import (CONSIGNES, NUMERO_URGENCE, QUESTION_DANGER, detecter_dangers,
                      infos_manquantes, nettoyer, tour_de_parole)
 from fiche import FicheUrgence
-from orientation import message_orientation
+from orientation import message_orientation, trouver_zone
 
 ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?"
 
@@ -25,6 +25,7 @@ class Conversation:
         self.question_danger_posee = False
         self.danger_verifie = False
         self.doute_danger = False
+        self.quartier_redemande = False
 
     @property
     def termine(self) -> bool:
@@ -70,6 +71,8 @@ class Conversation:
 
         # Règle : on termine seulement si la fiche est complète.
         manquants = infos_manquantes(fiche, self.danger_verifie)
+        if fiche.quartier and trouver_zone(fiche.quartier) is None and not self.quartier_redemande:
+            manquants.append("le quartier (non reconnu)")
         if not manquants:
             self.etat = "termine"
             messages = []
@@ -80,7 +83,13 @@ class Conversation:
             messages += ["Merci, votre fiche est complète.", message_orientation(fiche)]
             return messages
 
-        if manquants == ["les signes de danger"]:
+        # Quartier donné mais inconnu (souvent une erreur de transcription) : on redemande UNE fois.
+        if fiche.quartier and trouver_zone(fiche.quartier) is None and not self.quartier_redemande:
+            self.quartier_redemande = True
+            fiche.quartier = None
+            message = ("Je n'ai pas bien reconnu votre quartier. Pouvez-vous redire le nom du quartier, "
+                       "ou d'un lieu connu juste à côté ?")
+        elif manquants == ["les signes de danger"]:
             message = QUESTION_DANGER
             self.question_danger_posee = True
         else:
