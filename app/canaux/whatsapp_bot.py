@@ -62,14 +62,15 @@ def creer_routes(traiter) -> APIRouter:
     def traiter_message(message: dict) -> None:
         numero = message["from"]
         if message.get("type") == "audio":
-            from app.audio.transcription import transcrire_fichier
+            from app.audio.transcription import transcrire
             envoyer_message(numero, "🎧 J'écoute votre message vocal...")
             chemin = telecharger_audio(message["audio"]["id"])
             try:
-                texte = transcrire_fichier(chemin)
+                transcription = transcrire(chemin)
             finally:
                 os.remove(chemin)
-            print(f"  Whisper a compris : {texte!r}")
+            texte = transcription.texte
+            print(f"  Transcription ({transcription.langue}) : {texte!r}")
             if not texte:
                 envoyer_message(numero, "Je n'ai pas compris. Pouvez-vous répéter ou écrire ?")
                 return

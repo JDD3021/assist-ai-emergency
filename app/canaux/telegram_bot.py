@@ -45,8 +45,9 @@ def creer_routes(traiter) -> APIRouter:
         if "voice" in message:
             from app.audio.transcription import transcrire_url
             envoyer_message(chat_id, "🎧 J'écoute votre message vocal...")
-            texte = transcrire_url(url_note_vocale(message["voice"]["file_id"]))
-            print(f"  Whisper a compris : {texte!r}")
+            transcription = transcrire_url(url_note_vocale(message["voice"]["file_id"]))
+            texte = transcription.texte
+            print(f"  Transcription ({transcription.langue}) : {texte!r}")
             if not texte:
                 envoyer_message(chat_id, "Je n'ai pas compris. Pouvez-vous répéter ou écrire ?")
                 return {}

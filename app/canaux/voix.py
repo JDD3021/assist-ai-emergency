@@ -73,9 +73,10 @@ def appel_vocal(
         return xml(["Je ne vous ai pas entendu. Pouvez-vous répéter après le bip ?"], enregistrer=True)
 
     t0 = time.perf_counter()
-    texte = transcrire_url(recordingUrl)
+    transcription = transcrire_url(recordingUrl)
+    texte = transcription.texte
     t1 = time.perf_counter()
-    print(f"  Whisper a compris : {texte!r}   [{t1 - t0:.1f} s]")
+    print(f"  Transcription ({transcription.langue}) : {texte!r}   [{t1 - t0:.1f} s]")
     if not texte:
         return xml(["Je n'ai pas compris. Pouvez-vous répéter après le bip ?"], enregistrer=True)
 

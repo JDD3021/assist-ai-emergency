@@ -1,61 +1,48 @@
-"""Transformer la voix du patient en texte, avec Whisper en local (gratuit, sans Internet).
+"""Point d'entrée unique de la transcription (voix -> texte). Les canaux n'utilisent que ce fichier.
 
-faster-whisper est une version rapide de Whisper (le modèle de reconnaissance vocale d'OpenAI)
-qui tourne bien sur un PC sans carte graphique.
+Le moteur se choisit avec TRANSCRIPTION_MOTEUR=whisper|api (whisper par défaut).
+Si le moteur "api" échoue ou met plus de 15 s, on revient automatiquement à Whisper.
 
-Test tout seul :  python transcription.py mon_enregistrement.mp3
+Test tout seul :  python -m app.audio.transcription mon_enregistrement.mp3
 """
 import os
 import sys
 import tempfile
 
 import httpx
-from faster_whisper import WhisperModel
 
-# "base" = rapide et léger (~150 Mo). "small" = plus précis mais plus lent.
-WHISPER_MODELE = os.getenv("WHISPER_MODELE", "base")
-_modele = None
+from app.audio import api_externe, whisper_local
+from app.audio.modele import Transcription
 
-# "Indice" donné à Whisper : les mots qu'il risque d'entendre. Il les reconnaît beaucoup mieux
-# (surtout les noms de quartiers de Lomé, qu'il n'a presque jamais vus).
-VOCABULAIRE = ("Appel au service santé à Lomé, Togo. Quartiers : Agoè, Sogbossito, Légbassito, Togblé, "
-               "Zanguéra, Adidogomé, Djidjolé, Sagbado, Avédji, Tokoin, Bè, Kpota, Nyékonakpoè, Hanoukopé, "
-               "Amoutivé, Baguida, Avépozo, Akodésséwa. Symptômes : fièvre, maux de tête, mal à la poitrine, "
-               "du mal à respirer, nausées, vomissements, j'ai vomi, diarrhée, toux, je tousse beaucoup, forte fièvre, courbatures. J'ai vingt ans, depuis trois jours.")
-
-
-def _charger_modele() -> WhisperModel:
-    """On ne charge le modèle qu'une fois (c'est long), au premier appel."""
-    global _modele
-    if _modele is None:
-        print(f"Chargement de Whisper ({WHISPER_MODELE})...")
-        _modele = WhisperModel(WHISPER_MODELE, device="cpu", compute_type="int8")
-    return _modele
+__all__ = ["Transcription", "transcrire", "transcrire_url", "precharger"]
 
 
 def precharger() -> None:
-    """À appeler au démarrage du serveur : le 1er patient n'attend pas le chargement."""
-    _charger_modele()
+    """À appeler au démarrage du serveur : Whisper est toujours chargé (il sert aussi de secours)."""
+    whisper_local.precharger()
 
 
-def transcrire_fichier(chemin: str) -> str:
-    segments, _info = _charger_modele().transcribe(
-        chemin, language="fr", vad_filter=True, beam_size=5, initial_prompt=VOCABULAIRE)
-    return " ".join(s.text.strip() for s in segments).strip()
+def transcrire(chemin_audio: str) -> Transcription:
+    if os.getenv("TRANSCRIPTION_MOTEUR", "whisper").strip().lower() == "api":
+        try:
+            return api_externe.transcrire(chemin_audio)
+        except Exception as e:
+            print(f"  API de transcription indisponible ({e!r}) -> repli sur Whisper")
+    return whisper_local.transcrire(chemin_audio)
 
 
-def transcrire_url(url: str) -> str:
-    """Télécharge l'enregistrement d'Africa's Talking puis le transcrit."""
+def transcrire_url(url: str) -> Transcription:
+    """Télécharge l'enregistrement (Africa's Talking, Telegram) puis le transcrit."""
     reponse = httpx.get(url, follow_redirects=True, timeout=30)
     reponse.raise_for_status()
     with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as f:
         f.write(reponse.content)
         chemin = f.name
     try:
-        return transcrire_fichier(chemin)
+        return transcrire(chemin)
     finally:
         os.remove(chemin)
 
 
 if __name__ == "__main__":
-    print("Texte reconnu :", transcrire_fichier(sys.argv[1]))
+    print("Texte reconnu :", transcrire(sys.argv[1]))
