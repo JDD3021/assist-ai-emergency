@@ -433,13 +433,13 @@
   },
   {
     "id": "V03",
-    "categorie": "verte",
-    "description": "Renouvellement d'ordonnance",
+    "categorie": "orange",
+    "description": "Renouvellement d'ordonnance (orange : durée de plus de 7 jours, règle à valider par un soignant)",
     "messages": [
       "Je me sens bien mais je veux renouveler mon traitement pour la tension, 58 ans, depuis des mois, Baguida"
     ],
     "attendu": {
-      "priorite": "verte",
+      "priorite": "orange",
       "zone": "est"
     },
     "faits": {
