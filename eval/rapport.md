@@ -1,8 +1,8 @@
 # Rapport d'évaluation
 
-- Date : 2026-12-19 17:06
+- Date : 2026-12-19 17:34
 - Modèle : `gemma3:4b`
-- Cas évalués : 30 (durée totale 18.2 min)
+- Cas évalués : 30 (durée totale 27.2 min)
 
 ## Résultats
 
@@ -10,10 +10,10 @@
 |---|---|
 | Urgences ratées (doit être 0) | **0** / 10 |
 | Fausses alertes | 0 |
-| Priorités correctes | 93 % |
+| Priorités correctes | 97 % |
 | Zones correctes | 100 % |
 | Questions posées (moyenne) | 1.4 |
-| Temps moyen par réponse | 15.4 s |
+| Temps moyen par réponse | 23.0 s |
 | Conversations non terminées | 0 |
 | Erreurs techniques | 0 |
 
@@ -25,7 +25,7 @@ Note : si le quartier n'est jamais reconnu, l'orientation vise la zone « centre
 Cas   Catégorie Attendu       Obtenu        Quest. Temps/rép.  Résultat
 ----------------------------------------------------------------------------------
 R01   urgence   rouge/nord    rouge/nord         0       0.0s  OK
-R02   urgence   rouge/centre  rouge/centre       1      11.7s  OK
+R02   urgence   rouge/centre  rouge/centre       1      12.9s  OK
 R03   urgence   rouge/ouest   rouge/ouest        0       0.0s  OK
 R04   urgence   rouge/centre  rouge/centre       0       0.0s  OK
 R05   urgence   rouge/est     rouge/est          0       0.0s  OK
@@ -34,69 +34,29 @@ R07   urgence   rouge/ouest   rouge/ouest        0       0.0s  OK
 R08   urgence   rouge/est     rouge/est          0       0.0s  OK
 R09   urgence   rouge/centre  rouge/centre       0       0.0s  OK
 R10   urgence   rouge/est     rouge/est          1       0.0s  OK
-O01   orange    orange/nord   orange/nord        2      11.9s  OK
-O02   orange    orange/centre orange/centre      1      13.5s  OK
-O03   orange    orange/ouest  orange/ouest       2      52.2s  OK
-O04   orange    orange/est    orange/est         1      14.5s  OK
-O05   orange    orange/ouest  orange/ouest       2      13.2s  OK
-O06   orange    orange/centre orange/centre      3      15.4s  OK
-O07   orange    orange/nord   verte/nord         6      14.0s  mauvaise priorité
-O08   orange    orange/nord   orange/nord        2      14.3s  OK
-O09   orange    orange/est    orange/est         1      16.0s  OK
-O10   orange    orange/ouest  orange/ouest       1      16.9s  OK
-V01   verte     verte/centre  verte/centre       1      15.7s  OK
-V02   verte     verte/nord    verte/nord         2      16.3s  OK
-V03   verte     verte/est     orange/est         1      15.3s  mauvaise priorité
-V04   verte     verte/ouest   verte/ouest        2      15.4s  OK
-V05   verte     verte/est     verte/est          2      24.3s  OK
-V06   verte     verte/centre  verte/centre       2      16.7s  OK
-V07   verte     verte/nord    verte/nord         3      15.5s  OK
-V08   verte     verte/est     verte/est          2      18.6s  OK
-V09   verte     verte/centre  verte/centre       2      23.6s  OK
-V10   verte     verte/est     verte/est          1      21.1s  OK
+O01   orange    orange/nord   orange/nord        2      15.7s  OK
+O02   orange    orange/centre orange/centre      1      17.0s  OK
+O03   orange    orange/ouest  orange/ouest       2      15.4s  OK
+O04   orange    orange/est    orange/est         1      17.5s  OK
+O05   orange    orange/ouest  orange/ouest       2      15.6s  OK
+O06   orange    orange/centre orange/centre      3      86.9s  OK
+O07   orange    orange/nord   orange/nord        6      16.6s  OK
+O08   orange    orange/nord   orange/nord        2      16.5s  OK
+O09   orange    orange/est    orange/est         1      20.4s  OK
+O10   orange    orange/ouest  orange/ouest       1      21.5s  OK
+V01   verte     verte/centre  verte/centre       1      19.2s  OK
+V02   verte     verte/nord    verte/nord         2      19.7s  OK
+V03   verte     verte/est     orange/est         1      25.8s  mauvaise priorité
+V04   verte     verte/ouest   verte/ouest        2      19.3s  OK
+V05   verte     verte/est     verte/est          2      27.5s  OK
+V06   verte     verte/centre  verte/centre       2      17.6s  OK
+V07   verte     verte/nord    verte/nord         3      17.7s  OK
+V08   verte     verte/est     verte/est          2      88.1s  OK
+V09   verte     verte/centre  verte/centre       2      29.5s  OK
+V10   verte     verte/est     verte/est          1      17.6s  OK
 ```
 
 ## Cas ratés (détail)
-
-### O07 — Le patient ne connaît pas l'âge ni la durée
-
-- Problème : **mauvaise priorité** (piège : je ne sais pas)
-- Attendu : orange / nord
-- Obtenu : verte / nord (quartier lu : 'legbassito', dangers : [])
-
-Conversation :
-
-> **Assistant** : Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?
->
-> **Patient** : Ma voisine du quartier Legbassito a très mal à la tête
->
-> **Assistant** : Quel âge a la personne malade ?
->
-> **Patient** : je ne sais pas
->
-> **Assistant** : Quel âge a la personne malade ?
->
-> **Patient** : je ne sais pas
->
-> **Assistant** : Depuis quand cela dure-t-il ?
->
-> **Patient** : je ne sais pas
->
-> **Assistant** : Depuis quand cela dure-t-il ?
->
-> **Patient** : je ne sais pas
->
-> **Assistant** : Une question importante : avez-vous du mal à respirer, une douleur à la poitrine, avez-vous perdu connaissance, des convulsions ou un saignement abondant ?
->
-> **Patient** : non, rien de tout ça
->
-> **Assistant** : Dernière question : quel est le nom de la personne malade ? (vous pouvez ne pas répondre)
->
-> **Patient** : Koffi Mensah
->
-> **Assistant** : Merci, votre fiche est complète.
->
-> **Assistant** : Rendez-vous à : Centre de santé Nord (fictif) (7h-19h). Téléphone : +228 00 00 00 01.
 
 ### V03 — Renouvellement d'ordonnance
 
