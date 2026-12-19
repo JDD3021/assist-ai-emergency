@@ -43,6 +43,13 @@ Version terminal : `python -m outils.agent_terminal`
 python -m pytest
 ```
 
+## Page de présentation
+
+Page statique (sans serveur ni framework) dans `site/` : ouvrez simplement `site/index.html` dans un navigateur
+(double-clic), ou lancez `python -m http.server 8080 --directory site` puis allez sur http://localhost:8080.
+Les emplacements `[À COMPLÉTER]` (équipe, contact, chiffres d'évaluation) et les badges `À VÉRIFIER` (chiffres
+à relire à la source) sont à remplir dans `site/index.html`.
+
 ## Pages
 
 | URL | Rôle |

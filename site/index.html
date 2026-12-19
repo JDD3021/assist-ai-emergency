@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistant de triage santé — WhatsApp, voix et SMS, Lomé (Togo)</title>
+<meta name="description" content="Un assistant qui oriente les patients de Lomé vers le bon centre de santé, par WhatsApp, appel vocal ou SMS.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="haut">
+  <div class="conteneur">
+    <h1>Un premier contact santé, depuis le téléphone que tout le monde a déjà</h1>
+    <p>Par WhatsApp, par la voix ou par SMS, notre assistant écoute le patient, repère les urgences et l'oriente vers le bon centre de santé à Lomé. Il ne pose jamais de diagnostic.</p>
+  </div>
+</header>
+
+<nav aria-label="Sections">
+  <div class="conteneur">
+    <a href="#probleme">Le problème</a>
+    <a href="#fonctionnement">Comment ça marche</a>
+    <a href="#securite">Pourquoi c'est sûr</a>
+    <a href="#local">Ce qui est local</a>
+    <a href="#equipe">Équipe et contact</a>
+  </div>
+</nav>
+
+<main class="conteneur">
+
+<section id="probleme">
+  <h2>Le problème : l'accès aux soins</h2>
+  <p>Au Togo, les soignants sont peu nombreux et une grande partie de la population vit loin des centres de santé. En revanche, le téléphone mobile est largement répandu : c'est le point d'entrée le plus réaliste.</p>
+
+  <div class="chiffres">
+    <div class="chiffre">
+      <div class="valeur">≈ 1 médecin<br><small>pour 10 000 habitants</small></div>
+      <p class="legende">Densité de médecins</p>
+      <p class="source">Source : OMS, Global Health Observatory, indicateur « Medical doctors (per 10 000 population) », ≈ 2022.</p>
+      <span class="verifier">À VÉRIFIER</span>
+      <p class="source">Les sources relevées donnent entre 0,6 et 1 ; la valeur exacte est à relire sur le site de l'OMS.</p>
+    </div>
+    <div class="chiffre">
+      <div class="valeur">≈ 56 %</div>
+      <p class="legende">de la population vit en zone rurale</p>
+      <p class="source">Source : Banque mondiale, WDI (SP.RUR.TOTL.ZS), estimation 2025.</p>
+      <span class="verifier">À VÉRIFIER</span>
+      <p class="source">Valeur relevée via un site qui republie la série ; à confirmer dans WDI.</p>
+    </div>
+    <div class="chiffre">
+      <div class="valeur">≈ 81</div>
+      <p class="legende">abonnements mobiles pour 100 habitants</p>
+      <p class="source">Source : Banque mondiale / UIT (IT.CEL.SETS.P2), 2024, relevé via FRED.</p>
+    </div>
+    <div class="chiffre">
+      <div class="valeur">≈ 37 %</div>
+      <p class="legende">de la population utilise Internet</p>
+      <p class="source">Source : DataReportal (Kepios), « Digital 2025 : Togo », janvier 2025. Les estimations varient selon la source (37 à 39 %).</p>
+    </div>
+    <div class="chiffre">
+      <div class="valeur">?</div>
+      <p class="legende">Usage de WhatsApp au Togo</p>
+      <p class="source">Aucune source fiable n'a été retenue pour l'instant. Source et année : à renseigner.</p>
+      <span class="verifier">À VÉRIFIER</span>
+    </div>
+  </div>
+  <p class="note">Les chiffres marqués « À VÉRIFIER » ne doivent pas être cités avant d'avoir été relus à la source officielle.</p>
+</section>
+
+<section id="fonctionnement">
+  <h2>Comment ça marche</h2>
+  <ol class="etapes">
+    <li><h3>Le patient parle</h3><p>Il envoie une note vocale sur WhatsApp, appelle, ou écrit un SMS.</p></li>
+    <li><h3>L'IA remplit la fiche</h3><p>Nom, âge, symptômes, depuis quand, quartier : elle pose des questions courtes, une à la fois.</p></li>
+    <li><h3>Les règles décident</h3><p>Des règles écrites en code détectent les signes de danger et fixent le niveau d'urgence.</p></li>
+    <li><h3>Le centre est alerté</h3><p>Le patient reçoit le centre le plus proche ; le centre reçoit la fiche et un rendez-vous est proposé.</p></li>
+  </ol>
+  <p class="note">En cas de signe de danger, l'alerte est immédiate : le patient est invité à appeler le numéro d'urgence.</p>
+</section>
+
+<section id="securite">
+  <h2>Pourquoi c'est sûr</h2>
+  <p class="regle"><strong>Le modèle extrait, le code décide.</strong></p>
+  <div class="cartes">
+    <div class="carte"><h3>L'IA ne décide pas</h3><p>Elle comprend ce que dit le patient et remplit la fiche. Le niveau d'urgence, les messages d'alerte et l'orientation viennent de règles écrites et vérifiables.</p></div>
+    <div class="carte"><h3>Les dangers passent d'abord</h3><p>Les signes de danger (difficulté à respirer, douleur à la poitrine, convulsions…) sont détectés par le code, y compris dans des phrases avec négation.</p></div>
+    <div class="carte"><h3>Jamais de diagnostic</h3><p>L'assistant ne prescrit aucun médicament et ne donne aucun diagnostic.</p></div>
+    <div class="carte"><h3>Tests automatisés</h3><p>Les règles de danger et d'orientation sont couvertes par des tests automatiques à chaque modification.</p></div>
+  </div>
+  <h3 style="margin-top:28px">Évaluation sur cas fictifs</h3>
+  <div class="cartes">
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Nombre de cas fictifs évalués</p></div>
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Urgences détectées (rappel sur les cas rouges)</p></div>
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Orientation correcte (centre / zone)</p></div>
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Date et version évaluées</p></div>
+  </div>
+</section>
+
+<section id="local">
+  <h2>Ce qui est local</h2>
+  <div class="cartes">
+    <div class="carte"><h3>Une IA sur un PC</h3><p>Le modèle de langage et la reconnaissance vocale tournent sur un ordinateur ordinaire, sans dépendre d'un grand service étranger.</p></div>
+    <div class="carte"><h3>Des données qui restent au Togo</h3><p>Les fiches sont enregistrées sur le serveur local du projet, pas sur un cloud étranger.</p></div>
+    <div class="carte"><h3>Éwé et mina en préparation</h3><p>Aujourd'hui l'assistant fonctionne en français. L'éwé et le mina sont en préparation : le moteur de transcription est conçu pour être remplacé par un moteur qui comprend ces langues.</p></div>
+  </div>
+</section>
+
+<section id="equipe">
+  <h2>L'équipe et un contact</h2>
+  <div class="cartes">
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Noms, rôles et structures de l'équipe</p></div>
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Adresse e-mail de contact</p></div>
+    <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Téléphone / WhatsApp de contact</p></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="conteneur">
+    <p>Cet assistant ne remplace pas un soignant. En cas d'urgence, appelez immédiatement le numéro d'urgence.</p>
+  </div>
+</footer>
+
+</body>
+</html>
