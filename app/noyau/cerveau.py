@@ -123,15 +123,25 @@ def detecter_dangers(texte: str) -> list[str]:
 # 2. Appel au modèle
 # ---------------------------------------------------------------------------
 def tour_de_parole(historique: list[dict]) -> ReponseAgent:
-    """Envoie toute la conversation au modèle et récupère une réponse structurée."""
-    reponse = ollama.chat(
-        model=MODELE,
-        messages=historique,
-        format=ReponseAgent.model_json_schema(),  # <- la sortie structurée
-        options={"temperature": 0},               # réponses plus stables
-        keep_alive="30m",                         # garde le modèle en mémoire (pas de rechargement)
-    )
-    return ReponseAgent.model_validate_json(reponse.message.content)
+    """Envoie toute la conversation au modèle et récupère une réponse structurée.
+    En cas d'erreur (ex. « token repeat limit »), on réessaie UNE fois ; sinon l'erreur remonte
+    et Conversation continue sans le modèle."""
+    derniere_erreur = None
+    for _ in range(2):
+        try:
+            reponse = ollama.chat(
+                model=MODELE,
+                messages=historique,
+                format=ReponseAgent.model_json_schema(),  # <- la sortie structurée
+                options={"temperature": 0,                # réponses plus stables
+                         "repeat_penalty": 1.15,          # évite que le modèle boucle
+                         "num_predict": 400},             # réponse courte : jamais de texte sans fin
+                keep_alive="30m",                         # garde le modèle en mémoire
+            )
+            return ReponseAgent.model_validate_json(reponse.message.content)
+        except Exception as erreur:
+            derniere_erreur = erreur
+    raise derniere_erreur
 
 
 def nettoyer(fiche: FicheUrgence) -> FicheUrgence:

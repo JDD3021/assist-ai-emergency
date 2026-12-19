@@ -92,3 +92,53 @@ def test_2e_apres_deux_je_ne_sais_pas_on_passe_au_champ_suivant(faux_modele):
     assert r == [QUESTION_DUREE]
     assert c.repondre("je ne sais pas") == [QUESTION_DUREE]   # 1er refus : on redemande
     assert c.repondre("je ne sais pas") == [QUESTION_DANGER]  # 2e refus : on passe à la suite
+
+
+def test_priorite_decidee_par_le_code_pas_par_le_modele(monkeypatch):
+    """Le faux modèle dit « rouge » ; le code, lui, trouve un rhume => verte."""
+    def faux(historique):
+        return ReponseAgent(message_au_patient="?", termine=False,
+                            fiche=FicheUrgence(symptomes=["rhume"], priorite="rouge"))
+    monkeypatch.setattr(conv_mod, "tour_de_parole", faux)
+    c = conv_mod.Conversation()
+    c.repondre("J'ai le nez qui coule depuis 2 jours, 25 ans, Tokoin")
+    c.repondre("non, rien de tout ça")
+    c.repondre("non")
+    assert c.termine and c.fiche.priorite == "verte"
+
+
+def test_conversation_continue_sans_le_modele(monkeypatch):
+    def panne(historique):
+        raise RuntimeError("prediction aborted, token repeat limit reached")
+    monkeypatch.setattr(conv_mod, "tour_de_parole", panne)
+    c = conv_mod.Conversation()
+    r = c.repondre("Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé")
+    assert r == [QUESTION_DANGER]                       # le code a tout extrait : question fixe
+    assert c.fiche.symptomes and c.fiche.quartier == "anfame" and c.fiche.age == 6
+    c.repondre("je ne sais pas")
+    c.repondre("non")
+    assert c.termine and c.fiche.priorite == "orange" and not c.modele_disponible
+
+
+def test_appel_ollama_options_et_un_seul_reessai(monkeypatch):
+    from types import SimpleNamespace
+
+    from app.noyau import cerveau
+    appels = []
+
+    def faux_chat(**kwargs):
+        appels.append(kwargs)
+        if len(appels) == 1:
+            raise RuntimeError("token repeat limit reached")
+        contenu = ReponseAgent(message_au_patient="ok", fiche=FicheUrgence(), termine=False).model_dump_json()
+        return SimpleNamespace(message=SimpleNamespace(content=contenu))
+    monkeypatch.setattr(cerveau.ollama, "chat", faux_chat)
+    assert cerveau.tour_de_parole([]).message_au_patient == "ok"
+    assert len(appels) == 2
+    assert appels[0]["options"]["repeat_penalty"] == 1.15 and appels[0]["options"]["num_predict"] == 400
+
+    appels.clear()
+    monkeypatch.setattr(cerveau.ollama, "chat", lambda **k: (appels.append(k), 1 / 0)[1])
+    with pytest.raises(ZeroDivisionError):
+        cerveau.tour_de_parole([])
+    assert len(appels) == 2                              # 1 essai + 1 réessai, pas plus

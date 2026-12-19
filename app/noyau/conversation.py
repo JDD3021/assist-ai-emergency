@@ -3,9 +3,11 @@
 Le principe : LE CODE DÉCIDE, le modèle propose.
 - Le code cherche lui-même, dans CHAQUE message : les signes de danger (mots-clés), le quartier,
   l'âge et la durée. Une information trouvée n'est plus jamais redemandée.
-- Le code choisit la prochaine question (phrases fixes de messages.py) et la priorité rouge.
-- Le modèle ne sert qu'à résumer les symptômes, repérer un nom et proposer orange/verte.
-  Ce qu'il met dans `signes_de_danger`, `age`, `quartier`... est IGNORÉ.
+- Le code choisit la prochaine question (phrases fixes de messages.py) et la priorité
+  (rouge / orange / verte : voir priorite.py).
+- Le modèle ne sert qu'à résumer les symptômes et repérer un nom. Ce qu'il met dans
+  `signes_de_danger`, `age`, `quartier`, `priorite`... est IGNORÉ. S'il tombe en panne,
+  la conversation continue sans lui avec les questions fixes.
 """
 import re
 from datetime import datetime
@@ -16,6 +18,7 @@ from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
                                 QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
                                 QUESTION_SYMPTOMES)
+from app.noyau.priorite import decider_priorite
 from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
@@ -37,6 +40,8 @@ class Conversation:
         self.danger_verifie = False
         self.doute_danger = False
         self.nom_demande = False
+        self.messages_patient: list[str] = []
+        self.modele_disponible = True
 
     @property
     def termine(self) -> bool:
@@ -75,15 +80,26 @@ class Conversation:
                            flags=re.IGNORECASE)[:60]
         return dangers
 
-    def _resumer_avec_le_modele(self, texte: str) -> str:
-        """Le modèle propose : symptômes, nom, priorité. Il ne décide ni du danger ni du quartier."""
-        resultat = tour_de_parole(self.historique)
-        proposition = nettoyer(resultat.fiche)
+    def _resumer_avec_le_modele(self, texte: str) -> None:
+        """Le modèle propose : symptômes et nom. Il ne décide ni du danger, ni du quartier, ni de la
+        priorité. S'il échoue (même après un nouvel essai), on continue sans lui."""
+        try:
+            proposition = nettoyer(tour_de_parole(self.historique).fiche)
+        except Exception as erreur:
+            self.modele_disponible = False
+            print(f"  (modèle indisponible, on continue sans lui : {type(erreur).__name__})")
+            if not self.fiche.symptomes:
+                self.fiche.symptomes = [texte[:200]]   # le premier message décrit le problème
+            return
         if proposition.symptomes:
             self.fiche.symptomes = proposition.symptomes
         if proposition.nom and not self.fiche.nom:
             self.fiche.nom = proposition.nom
-        return proposition.priorite
+
+    def _calculer_priorite(self) -> str:
+        f = self.fiche
+        return decider_priorite(self.messages_patient, f.age, f.debut_symptomes, self.dangers,
+                                self.doute_danger)
 
     def _poser(self, champ: str, question: str) -> list[str]:
         self.champ_demande = champ
@@ -98,6 +114,7 @@ class Conversation:
         if not texte or self.termine:
             return []
         self.historique.append({"role": "user", "content": texte})
+        self.messages_patient.append(texte)
         demande, self.champ_demande = self.champ_demande, None
         f = self.fiche
 
@@ -124,8 +141,8 @@ class Conversation:
             self.etat = "termine"
             return [ALERTE_ROUGE, message_orientation(f)]
 
-        priorite = self._resumer_avec_le_modele(texte)
-        f.priorite = "orange" if priorite in ("rouge", "inconnue") else priorite
+        self._resumer_avec_le_modele(texte)
+        f.priorite = self._calculer_priorite()
 
         # Une question sans réponse utilisable compte comme une tentative.
         if demande in ("symptomes", "age", "duree", "quartier") and not self._connu(demande):
@@ -149,8 +166,8 @@ class Conversation:
 
         self.etat = "termine"
         messages = []
+        f.priorite = self._calculer_priorite()
         if self.doute_danger:
-            f.priorite = "orange"
             messages.append(DOUTE_DANGER)
         messages += [FICHE_COMPLETE, message_orientation(f)]
         return messages
