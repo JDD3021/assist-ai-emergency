@@ -1,0 +1,44 @@
+"""TOUTES les phrases fixes que l'assistant dit au patient, à un seul endroit.
+
+Les autres fichiers (conversation.py, cerveau.py, main.py, synthese.py...) les importent d'ici :
+une phrase ne doit jamais être recopiée ailleurs. PHRASES_FIXES liste celles dont l'audio est
+préparé à l'avance (cache de synthese.py).
+"""
+import os
+
+# Pour les tests : mets ici TON numéro (le "soignant de garde").
+NUMERO_URGENCE = os.getenv("NUMERO_URGENCE", "le numéro d'urgence local")
+
+ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?"
+
+QUESTION_DANGER = ("Une question importante : avez-vous du mal à respirer, une douleur à la poitrine, "
+                   "avez-vous perdu connaissance, des convulsions ou un saignement abondant ?")
+
+ALERTE_ROUGE = f"C'est une urgence. Appelez immédiatement {NUMERO_URGENCE}. Restez auprès de la personne."
+
+QUESTION_QUARTIER = "Dans quel quartier êtes-vous ? (pour vous indiquer l'hôpital le plus proche)"
+
+QUARTIER_NON_RECONNU = ("Je n'ai pas bien reconnu votre quartier. Pouvez-vous redire le nom du quartier, "
+                        "ou d'un lieu connu juste à côté ?")
+
+DOUTE_DANGER = ("Dans le doute, faites-vous examiner aujourd'hui. "
+                f"Si l'état s'aggrave, appelez {NUMERO_URGENCE}.")
+
+FICHE_COMPLETE = "Merci, votre fiche est complète."
+
+FICHE_DEJA_ENREGISTREE = "Votre fiche est déjà enregistrée."
+
+SI_AGGRAVATION = f"Si votre état s'aggrave, appelez {NUMERO_URGENCE}."
+
+FIN_APPEL = "Au revoir et prenez soin de vous."
+
+
+def signe_de_danger(dangers: list[str]) -> str:
+    """Phrase variable (la liste des dangers change) : non mise en cache."""
+    return (f"Signe de danger : {', '.join(dangers)}. C'est une urgence : appelez "
+            f"immédiatement {NUMERO_URGENCE}.")
+
+
+# Phrases dont l'audio est préparé à l'avance.
+PHRASES_FIXES = [ACCUEIL, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
+                 DOUTE_DANGER, FICHE_COMPLETE, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, FIN_APPEL]

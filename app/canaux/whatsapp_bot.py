@@ -37,10 +37,10 @@ def envoyer_message(numero: str, texte: str) -> None:
         print("  ERREUR WhatsApp :", r.text)   # souvent : jeton expiré (24 h)
 
 
-def envoyer_note_vocale(numero: str, texte: str) -> None:
-    """Synthèse puis envoi en 2 temps (upload du fichier, puis message de type "audio")."""
+def envoyer_note_vocale(numero: str, textes: list[str]) -> None:
+    """UNE note vocale qui enchaîne tous les textes. Envoi en 2 temps : upload, puis message "audio"."""
     from app.audio import synthese
-    chemin = synthese.parler(texte)
+    chemin = synthese.parler_plusieurs(textes)
     try:
         with open(chemin, "rb") as f:
             r = httpx.post(f"{GRAPH}/{PHONE_ID}/media", headers=ENTETES, timeout=30,
@@ -55,14 +55,14 @@ def envoyer_note_vocale(numero: str, texte: str) -> None:
         synthese.liberer(chemin)
 
 
-def envoyer_reponse(numero: str, texte: str, en_voix: bool) -> None:
-    """Toujours le texte d'abord (trace écrite). L'audio est un bonus : s'il échoue, on continue."""
-    envoyer_message(numero, texte)
-    if en_voix:
-        try:
-            envoyer_note_vocale(numero, texte)
-        except Exception as e:
-            print(f"  Note vocale non envoyée ({e!r}) : le texte a été envoyé")
+def envoyer_note_vocale_sure(numero: str, textes: list[str]) -> None:
+    """La note vocale est un bonus (les textes sont déjà partis) : si elle échoue, on continue."""
+    if not textes:
+        return
+    try:
+        envoyer_note_vocale(numero, textes)
+    except Exception as e:
+        print(f"  Note vocale non envoyée ({e!r}) : les textes ont été envoyés")
 
 
 def telecharger_audio(media_id: str) -> str:
@@ -108,7 +108,15 @@ def creer_routes(traiter) -> APIRouter:
         else:
             envoyer_message(numero, "Merci d'écrire ou d'envoyer une note vocale.")
             return
-        traiter(f"wa:{numero}", texte, lambda _id, t: envoyer_reponse(numero, t, en_voix))
+        envoyes: list[str] = []
+
+        def envoyer(_id, t):
+            envoyer_message(numero, t)       # un message texte par phrase, tout de suite
+            envoyes.append(t)
+
+        traiter(f"wa:{numero}", texte, envoyer)
+        if en_voix:
+            envoyer_note_vocale_sure(numero, envoyes)   # puis UNE note vocale pour toutes les phrases
 
     deja_vus: set[str] = set()   # identifiants des messages déjà traités
 

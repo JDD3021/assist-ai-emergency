@@ -17,11 +17,10 @@ import re
 import ollama
 
 from app.noyau.fiche import FicheUrgence, ReponseAgent
+from app.noyau.messages import NUMERO_URGENCE, QUESTION_DANGER  # noqa: F401 (phrases fixes : messages.py)
 from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
-# Pour les tests : mets ici TON numéro (le "soignant de garde").
-NUMERO_URGENCE = os.getenv("NUMERO_URGENCE", "le numéro d'urgence local")
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,
@@ -114,5 +113,3 @@ def infos_manquantes(fiche: FicheUrgence, danger_verifie: bool) -> list[str]:
     return manquants
 
 
-QUESTION_DANGER = ("Une question importante : avez-vous du mal à respirer, une douleur à la poitrine, "
-                   "avez-vous perdu connaissance, des convulsions ou un saignement abondant ?")

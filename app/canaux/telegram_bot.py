@@ -54,7 +54,7 @@ def creer_routes(traiter) -> APIRouter:
         else:
             texte = message.get("text", "")
         if texte.startswith("/start"):   # 1er message automatique de Telegram : on (re)commence
-            from app.noyau.conversation import ACCUEIL
+            from app.noyau.messages import ACCUEIL
             from app.noyau.stockage import conversations
             conversations.pop(f"sms:tg:{chat_id}", None)
             envoyer_message(chat_id, ACCUEIL + " (Vous pouvez écrire ou envoyer une note vocale.)")

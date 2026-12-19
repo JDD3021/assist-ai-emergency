@@ -6,12 +6,12 @@ l'appel vocal utiliseront tous la MÊME classe. Seul le "tuyau" change.
 """
 from datetime import datetime
 
-from app.noyau.cerveau import (CONSIGNES, NUMERO_URGENCE, QUESTION_DANGER, detecter_dangers,
-                     infos_manquantes, nettoyer, tour_de_parole)
+from app.noyau.cerveau import CONSIGNES, detecter_dangers, infos_manquantes, nettoyer, tour_de_parole
 from app.noyau.fiche import FicheUrgence
+from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
+                                QUESTION_DANGER, QUESTION_QUARTIER)
 from app.noyau.orientation import message_orientation, trouver_zone
 
-ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?"
 
 
 class Conversation:
@@ -59,13 +59,11 @@ class Conversation:
         # Règle : danger => rouge, alerte immédiate.
         if fiche.signes_de_danger:
             fiche.priorite = "rouge"
-            alerte = (f"C'est une urgence. Appelez immédiatement {NUMERO_URGENCE}. "
-                      "Restez auprès de la personne.")
             if fiche.quartier is None:
                 self.etat = "attente_quartier"
-                return [alerte, "Dans quel quartier êtes-vous ? (pour vous indiquer l'hôpital le plus proche)"]
+                return [ALERTE_ROUGE, QUESTION_QUARTIER]
             self.etat = "termine"
-            return [alerte, message_orientation(fiche)]
+            return [ALERTE_ROUGE, message_orientation(fiche)]
         if fiche.priorite in ("rouge", "inconnue"):
             fiche.priorite = "orange"
 
@@ -78,17 +76,15 @@ class Conversation:
             messages = []
             if self.doute_danger:
                 fiche.priorite = "orange"
-                messages.append("Dans le doute, faites-vous examiner aujourd'hui. "
-                                f"Si l'état s'aggrave, appelez {NUMERO_URGENCE}.")
-            messages += ["Merci, votre fiche est complète.", message_orientation(fiche)]
+                messages.append(DOUTE_DANGER)
+            messages += [FICHE_COMPLETE, message_orientation(fiche)]
             return messages
 
         # Quartier donné mais inconnu (souvent une erreur de transcription) : on redemande UNE fois.
         if fiche.quartier and trouver_zone(fiche.quartier) is None and not self.quartier_redemande:
             self.quartier_redemande = True
             fiche.quartier = None
-            message = ("Je n'ai pas bien reconnu votre quartier. Pouvez-vous redire le nom du quartier, "
-                       "ou d'un lieu connu juste à côté ?")
+            message = QUARTIER_NON_RECONNU
         elif manquants == ["les signes de danger"]:
             message = QUESTION_DANGER
             self.question_danger_posee = True

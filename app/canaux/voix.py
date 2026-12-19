@@ -17,7 +17,8 @@ import xml.etree.ElementTree as ET
 from fastapi import APIRouter, Form
 from fastapi.responses import Response
 
-from app.noyau.conversation import ACCUEIL, Conversation
+from app.noyau.conversation import Conversation
+from app.noyau.messages import ACCUEIL, FIN_APPEL
 from app.noyau.stockage import conversations, enregistrer_fiche
 from app.audio.transcription import transcrire_url
 
@@ -86,5 +87,5 @@ def appel_vocal(
         message_rdv = enregistrer_fiche(conv, canal="voix")
         conversations.pop(cle, None)
         fin = reponses + ([message_rdv.replace("📅 ", "")] if message_rdv else [])
-        return xml(fin + ["Au revoir et prenez soin de vous."], enregistrer=False)
+        return xml(fin + [FIN_APPEL], enregistrer=False)
     return xml(reponses, enregistrer=True)

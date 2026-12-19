@@ -20,8 +20,9 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.canaux import sms_africastalking, sms_android, telegram_bot, whatsapp_bot  # noqa: E402
 from app.canaux.voix import router as routes_voix  # noqa: E402
-from app.noyau.cerveau import NUMERO_URGENCE, detecter_dangers  # noqa: E402
-from app.noyau.conversation import ACCUEIL, Conversation  # noqa: E402
+from app.noyau.cerveau import detecter_dangers  # noqa: E402
+from app.noyau.conversation import Conversation  # noqa: E402
+from app.noyau.messages import ACCUEIL, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, signe_de_danger  # noqa: E402
 from app.noyau.orientation import DONNEES, message_orientation  # noqa: E402
 from app.noyau.stockage import changer_statut, conversations, enregistrer_fiche, lister_fiches  # noqa: E402
 
@@ -40,6 +41,9 @@ app.include_router(whatsapp_bot.creer_routes(lambda i, t, e: traiter_sms(i, t, e
 def demarrage() -> None:
     from app.audio.transcription import precharger
     precharger()  # Whisper est chargé AVANT le premier appel
+    # Audio des phrases fixes : en arrière-plan (ne bloque pas le démarrage, ignore l'absence de Piper).
+    from app.audio.synthese import precacher
+    threading.Thread(target=precacher, daemon=True).start()
 
 # Dossier où le simulateur d'appel dépose les enregistrements (comme le ferait Africa's Talking).
 ENREGISTREMENTS = RACINE / "enregistrements"
@@ -67,11 +71,9 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
         if conv and conv.termine and time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE:
             dangers = detecter_dangers(texte)
             if dangers:
-                reponses = [f"Signe de danger : {', '.join(dangers)}. C'est une urgence : appelez "
-                            f"immédiatement {NUMERO_URGENCE}.", message_orientation(conv.fiche)]
+                reponses = [signe_de_danger(dangers), message_orientation(conv.fiche)]
             else:
-                reponses = ["Votre fiche est déjà enregistrée. " + message_orientation(conv.fiche),
-                            f"Si votre état s'aggrave, appelez {NUMERO_URGENCE}."]
+                reponses = [FICHE_DEJA_ENREGISTREE + " " + message_orientation(conv.fiche), SI_AGGRAVATION]
             for r in reponses:
                 envoyer(telephone, r)
             return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": True}
