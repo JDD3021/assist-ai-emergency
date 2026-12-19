@@ -1,17 +1,26 @@
 """Une conversation avec UN patient, indépendante du canal (terminal, SMS, appel).
 
-C'est la grande idée de l'étape 3 : on sort la logique de la boucle `input()`
-pour la mettre dans une classe. Le terminal, le serveur SMS et plus tard
-l'appel vocal utiliseront tous la MÊME classe. Seul le "tuyau" change.
+Le principe : LE CODE DÉCIDE, le modèle propose.
+- Le code cherche lui-même, dans CHAQUE message : les signes de danger (mots-clés), le quartier,
+  l'âge et la durée. Une information trouvée n'est plus jamais redemandée.
+- Le code choisit la prochaine question (phrases fixes de messages.py) et la priorité rouge.
+- Le modèle ne sert qu'à résumer les symptômes, repérer un nom et proposer orange/verte.
+  Ce qu'il met dans `signes_de_danger`, `age`, `quartier`... est IGNORÉ.
 """
+import re
 from datetime import datetime
 
-from app.noyau.cerveau import CONSIGNES, detecter_dangers, infos_manquantes, nettoyer, tour_de_parole
-from app.noyau.fiche import FicheUrgence
+from app.noyau.cerveau import CONSIGNES, SIGNE_DECLARE, detecter_dangers, nettoyer, tour_de_parole
+from app.noyau.extraction import est_refus, extraire_age, extraire_duree
+from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
-                                QUESTION_DANGER, QUESTION_QUARTIER)
-from app.noyau.orientation import message_orientation, trouver_zone
+                                QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
+                                QUESTION_SYMPTOMES)
+from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
+MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
+_OUI = re.compile(r"^\s*(oui|ouais|yes|si)\b")
+_PAS_DE_NOM = re.compile(r"^\s*(non|nan|aucun|rien|je prefere pas|pas de nom)\b")
 
 
 class Conversation:
@@ -22,78 +31,126 @@ class Conversation:
                            {"role": "assistant", "content": ACCUEIL}]
         self.fiche = FicheUrgence()
         self.etat = "en_cours"            # "en_cours" | "attente_quartier" | "termine"
-        self.question_danger_posee = False
+        self.dangers: set[str] = set()    # signes de danger trouvés PAR LE CODE
+        self.champ_demande: str | None = None   # la dernière question posée
+        self.tentatives: dict[str, int] = {}    # champ -> nombre de fois où on l'a demandé en vain
         self.danger_verifie = False
         self.doute_danger = False
-        self.quartier_redemande = False
+        self.nom_demande = False
 
     @property
     def termine(self) -> bool:
         return self.etat == "termine"
 
+    # --- ce que le code sait déjà ---------------------------------------------------------
+    def _connu(self, champ: str) -> bool:
+        f = self.fiche
+        return {"symptomes": bool(f.symptomes), "age": f.age is not None,
+                "duree": f.debut_symptomes is not None, "quartier": f.quartier is not None}[champ]
+
+    def _clos(self, champ: str) -> bool:
+        """Connu, ou abandonné après MAX_TENTATIVES questions sans réponse utilisable."""
+        return self._connu(champ) or self.tentatives.get(champ, 0) >= MAX_TENTATIVES
+
+    def _extraire(self, texte: str, demande: str | None) -> list[str]:
+        """Lit le message du patient avec des règles Python. Renvoie les dangers trouvés."""
+        f = self.fiche
+        dangers = detecter_dangers(texte)
+        if demande == "danger":
+            self.danger_verifie = True
+            if est_refus(texte):
+                self.doute_danger = True
+            elif _OUI.match(simplifier(texte)) and not dangers:
+                dangers = [SIGNE_DECLARE]          # « oui » sans précision : on prend au sérieux
+        if f.quartier is None:
+            trouve = chercher_quartier(texte)
+            if trouve:
+                f.quartier = trouve[1]
+        if f.age is None:
+            f.age = extraire_age(texte, demande == "age")
+        if f.debut_symptomes is None:
+            f.debut_symptomes = extraire_duree(texte, demande == "duree")
+        if demande == "nom" and not est_refus(texte) and not _PAS_DE_NOM.match(simplifier(texte)):
+            f.nom = re.sub(r"^(je m'appelle|c'est|il s'appelle|elle s'appelle)\s+", "", texte.strip(),
+                           flags=re.IGNORECASE)[:60]
+        return dangers
+
+    def _resumer_avec_le_modele(self, texte: str) -> str:
+        """Le modèle propose : symptômes, nom, priorité. Il ne décide ni du danger ni du quartier."""
+        resultat = tour_de_parole(self.historique)
+        proposition = nettoyer(resultat.fiche)
+        if proposition.symptomes:
+            self.fiche.symptomes = proposition.symptomes
+        if proposition.nom and not self.fiche.nom:
+            self.fiche.nom = proposition.nom
+        return proposition.priorite
+
+    def _poser(self, champ: str, question: str) -> list[str]:
+        self.champ_demande = champ
+        reponse = ReponseAgent(message_au_patient=question, fiche=self.fiche, termine=False)
+        self.historique.append({"role": "assistant", "content": reponse.model_dump_json()})
+        return [question]
+
+    # --- un tour de conversation ------------------------------------------------------------
     def repondre(self, texte: str) -> list[str]:
         """Reçoit un message du patient, renvoie la liste des messages à lui envoyer."""
         texte = texte.strip()
         if not texte or self.termine:
             return []
         self.historique.append({"role": "user", "content": texte})
+        demande, self.champ_demande = self.champ_demande, None
+        f = self.fiche
 
-        # Cas spécial : alerte déjà donnée, on attendait seulement le quartier.
+        self.dangers |= set(self._extraire(texte, demande))
+        f.signes_de_danger = sorted(self.dangers)
+
+        # Alerte déjà donnée : on attendait seulement le quartier.
         if self.etat == "attente_quartier":
-            self.fiche.quartier = texte
+            if f.quartier is None:
+                self.tentatives["quartier"] = self.tentatives.get("quartier", 0) + 1
+                if self.tentatives["quartier"] < MAX_TENTATIVES:
+                    return self._poser("quartier", QUARTIER_NON_RECONNU)
             self.etat = "termine"
-            return [message_orientation(self.fiche)]
+            return [message_orientation(f)]
 
-        dangers = detecter_dangers(texte)
-        if self.question_danger_posee:
-            self.danger_verifie = True
-            if any(m in texte.lower() for m in ("sais pas", "sait pas", "pas sûr", "pas sur")):
-                self.doute_danger = True
-
-        resultat = tour_de_parole(self.historique)
-        fiche = nettoyer(resultat.fiche)
-        if dangers:
-            fiche.signes_de_danger = sorted(set(fiche.signes_de_danger) | set(dangers))
-        self.fiche = fiche
-
-        # Règle : danger => rouge, alerte immédiate.
-        if fiche.signes_de_danger:
-            fiche.priorite = "rouge"
-            if fiche.quartier is None:
+        # Urgence : le modèle n'est PAS consulté (on ne fait pas attendre un patient en danger).
+        if self.dangers:
+            f.priorite = "rouge"
+            if not f.symptomes:
+                f.symptomes = [texte[:200]]
+            if f.quartier is None:
                 self.etat = "attente_quartier"
-                return [ALERTE_ROUGE, QUESTION_QUARTIER]
+                return [ALERTE_ROUGE] + self._poser("quartier", QUESTION_QUARTIER)
             self.etat = "termine"
-            return [ALERTE_ROUGE, message_orientation(fiche)]
-        if fiche.priorite in ("rouge", "inconnue"):
-            fiche.priorite = "orange"
+            return [ALERTE_ROUGE, message_orientation(f)]
 
-        # Règle : on termine seulement si la fiche est complète.
-        manquants = infos_manquantes(fiche, self.danger_verifie)
-        if fiche.quartier and trouver_zone(fiche.quartier) is None and not self.quartier_redemande:
-            manquants.append("le quartier (non reconnu)")
-        if not manquants:
-            self.etat = "termine"
-            messages = []
-            if self.doute_danger:
-                fiche.priorite = "orange"
-                messages.append(DOUTE_DANGER)
-            messages += [FICHE_COMPLETE, message_orientation(fiche)]
-            return messages
+        priorite = self._resumer_avec_le_modele(texte)
+        f.priorite = "orange" if priorite in ("rouge", "inconnue") else priorite
 
-        # Quartier donné mais inconnu (souvent une erreur de transcription) : on redemande UNE fois.
-        if fiche.quartier and trouver_zone(fiche.quartier) is None and not self.quartier_redemande:
-            self.quartier_redemande = True
-            fiche.quartier = None
-            message = QUARTIER_NON_RECONNU
-        elif manquants == ["les signes de danger"]:
-            message = QUESTION_DANGER
-            self.question_danger_posee = True
-        else:
-            # Les petits modèles ajoutent parfois " :" à la fin : on nettoie.
-            message = resultat.message_au_patient.strip().rstrip(":").strip()
-        resultat.fiche = fiche
-        resultat.message_au_patient = message
-        self.historique.append({"role": "assistant", "content": resultat.model_dump_json()})
-        self.historique.append({"role": "system", "content": "Il manque encore : " + ", ".join(manquants)
-                                + ". Pose UNE question pour l'une de ces informations."})
-        return [message]
+        # Une question sans réponse utilisable compte comme une tentative.
+        if demande in ("symptomes", "age", "duree", "quartier") and not self._connu(demande):
+            self.tentatives[demande] = self.tentatives.get(demande, 0) + 1
+
+        # Prochaine question, choisie par le code : symptômes, âge, durée, quartier, danger, nom.
+        if not self._clos("symptomes"):
+            return self._poser("symptomes", QUESTION_SYMPTOMES)
+        if not self._clos("age"):
+            return self._poser("age", QUESTION_AGE)
+        if not self._clos("duree"):
+            return self._poser("duree", QUESTION_DUREE)
+        if not self._clos("quartier"):
+            deja_demande = self.tentatives.get("quartier", 0) > 0
+            return self._poser("quartier", QUARTIER_NON_RECONNU if deja_demande else QUESTION_QUARTIER)
+        if not self.danger_verifie:
+            return self._poser("danger", QUESTION_DANGER)
+        if f.nom is None and not self.nom_demande:
+            self.nom_demande = True
+            return self._poser("nom", QUESTION_NOM)
+
+        self.etat = "termine"
+        messages = []
+        if self.doute_danger:
+            f.priorite = "orange"
+            messages.append(DOUTE_DANGER)
+        messages += [FICHE_COMPLETE, message_orientation(f)]
+        return messages

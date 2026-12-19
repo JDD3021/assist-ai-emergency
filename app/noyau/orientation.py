@@ -44,20 +44,26 @@ def _niveau(mot: str, nom: str) -> tuple[int, float]:
     return (0, 0.0)
 
 
-def trouver_zone(quartier: str | None) -> str | None:
-    """Zone du quartier : on examine TOUS les quartiers et on garde la meilleure correspondance."""
-    if not quartier:
+def chercher_quartier(texte: str | None) -> tuple[str, str] | None:
+    """Cherche un quartier dans une phrase. Renvoie (zone, mot du patient) ou None.
+    On examine TOUS les quartiers et on garde la meilleure correspondance."""
+    if not texte:
         return None
-    mots = re.findall(r"[a-z0-9]+", simplifier(quartier))
-    meilleur, zone_trouvee = (0, 0.0), None
+    mots = re.findall(r"[a-z0-9]+", simplifier(texte))
+    meilleur, trouve = (0, 0.0), None
     for zone, quartiers in DONNEES["zones"].items():
         for nom in quartiers:
             nom = simplifier(nom)
             for mot in mots:
                 niveau = _niveau(mot, nom)
                 if niveau > meilleur:
-                    meilleur, zone_trouvee = niveau, zone
-    return zone_trouvee
+                    meilleur, trouve = niveau, (zone, mot)
+    return trouve
+
+
+def trouver_zone(quartier: str | None) -> str | None:
+    trouve = chercher_quartier(quartier)
+    return trouve[0] if trouve else None
 
 
 def convient(centre: dict, priorite: str) -> bool:

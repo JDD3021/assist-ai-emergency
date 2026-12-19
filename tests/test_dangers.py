@@ -38,3 +38,34 @@ def test_expressions_avec_negation_integree():
 
 def test_vraie_negation_pas_de_danger():
     assert d("je n'ai pas de mal à respirer") == []
+
+
+def test_mots_cles_tolerants_aux_fautes():
+    assert d("ma fille a perdu conaissance")
+    assert d("elle a perdu connaissance")
+    assert d("elle a perdu la connaissance")
+    assert d("il est sans connaissance")
+    assert d("il s'est evanoui")
+    assert d("elle est tombée dans les pommes")
+    assert d("mon fils ne répond plus")
+    assert d("mal a la poitrinne")
+    assert d("ma maman a mal o coeur")
+
+
+def test_poitrine_encombree_ou_toux_nest_pas_une_urgence():
+    assert d("J'ai la poitrine un peu encombrée, je tousse sans fièvre") == []
+    assert d("j'ai la toux et la poitrine qui siffle") == []
+
+
+def test_douleur_a_la_poitrine_declenche_toujours():
+    assert d("j'ai mal à la poitrine")
+    assert d("des douleurs dans la poitrine")
+    assert d("ça me serre la poitrine")
+    assert d("j'ai une toux et mal à la poitrine")   # toux + douleur : on alerte quand même
+    assert d("il a la poitrine")                      # "poitrine" seul : dans le doute, on alerte
+
+
+def test_listes_historiques():
+    """Les listes ci-dessus tournaient seulement en script : maintenant pytest les lance aussi."""
+    assert [t for t in DOIT_ALERTER if not d(t)] == []
+    assert [t for t in NE_DOIT_PAS_ALERTER if d(t)] == []

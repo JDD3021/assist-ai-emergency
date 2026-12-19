@@ -16,6 +16,14 @@ QUESTION_DANGER = ("Une question importante : avez-vous du mal à respirer, une 
 
 ALERTE_ROUGE = f"C'est une urgence. Appelez immédiatement {NUMERO_URGENCE}. Restez auprès de la personne."
 
+QUESTION_SYMPTOMES = "Qu'est-ce qui ne va pas ? Décrivez-moi ce que vous ressentez."
+
+QUESTION_AGE = "Quel âge a la personne malade ?"
+
+QUESTION_DUREE = "Depuis quand cela dure-t-il ?"
+
+QUESTION_NOM = "Dernière question : quel est le nom de la personne malade ? (vous pouvez ne pas répondre)"
+
 QUESTION_QUARTIER = "Dans quel quartier êtes-vous ? (pour vous indiquer l'hôpital le plus proche)"
 
 QUARTIER_NON_RECONNU = ("Je n'ai pas bien reconnu votre quartier. Pouvez-vous redire le nom du quartier, "
@@ -40,5 +48,5 @@ def signe_de_danger(dangers: list[str]) -> str:
 
 
 # Phrases dont l'audio est préparé à l'avance.
-PHRASES_FIXES = [ACCUEIL, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
+PHRASES_FIXES = [ACCUEIL, QUESTION_SYMPTOMES, QUESTION_AGE, QUESTION_DUREE, QUESTION_NOM, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
                  DOUTE_DANGER, FICHE_COMPLETE, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, FIN_APPEL]
