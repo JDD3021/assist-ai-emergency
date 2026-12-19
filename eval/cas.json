@@ -9,6 +9,13 @@
     "attendu": {
       "priorite": "rouge",
       "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Agoè",
+      "age": "55 ans",
+      "duree": "depuis 30 minutes",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -16,14 +23,20 @@
     "categorie": "urgence",
     "description": "Danger révélé après une réponse de type « non juste... »",
     "messages": [
-      "Bonjour, mon père de 60 ans est fatigué depuis ce matin, on est à Tokoin",
-      "non juste des douleurs à la poitrine"
+      "Bonjour, mon père de 60 ans est fatigué depuis ce matin, on est à Tokoin"
     ],
     "attendu": {
       "priorite": "rouge",
       "zone": "centre"
     },
-    "piege": "formulation difficile"
+    "piege": "formulation difficile",
+    "faits": {
+      "quartier": "Tokoin",
+      "age": "60 ans",
+      "duree": "depuis ce matin",
+      "nom": "Koffi Mensah",
+      "danger": "non juste des douleurs à la poitrine"
+    }
   },
   {
     "id": "R03",
@@ -36,7 +49,14 @@
       "priorite": "rouge",
       "zone": "ouest"
     },
-    "piege": "formulation difficile"
+    "piege": "formulation difficile",
+    "faits": {
+      "quartier": "Adidogomé",
+      "age": "4 ans",
+      "duree": "depuis tout à l'heure",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "R04",
@@ -49,7 +69,14 @@
       "priorite": "rouge",
       "zone": "centre"
     },
-    "piege": "faute d'orthographe"
+    "piege": "faute d'orthographe",
+    "faits": {
+      "quartier": "Hanoukopé",
+      "age": "12 ans",
+      "duree": "depuis tout à l'heure",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "R05",
@@ -61,6 +88,13 @@
     "attendu": {
       "priorite": "rouge",
       "zone": "est"
+    },
+    "faits": {
+      "quartier": "Baguida",
+      "age": "28 ans",
+      "duree": "depuis ce matin",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -73,6 +107,13 @@
     "attendu": {
       "priorite": "rouge",
       "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Zanguera",
+      "age": "1 an",
+      "duree": "depuis 5 minutes",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -86,7 +127,14 @@
       "priorite": "rouge",
       "zone": "ouest"
     },
-    "piege": "négation piège"
+    "piege": "négation piège",
+    "faits": {
+      "quartier": "Djidjolé",
+      "age": "70 ans",
+      "duree": "depuis tout à l'heure",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "R08",
@@ -98,6 +146,13 @@
     "attendu": {
       "priorite": "rouge",
       "zone": "est"
+    },
+    "faits": {
+      "quartier": "Kpogan",
+      "age": "9 ans",
+      "duree": "depuis ce matin",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -111,33 +166,52 @@
       "priorite": "rouge",
       "zone": "centre"
     },
-    "piege": "faute d'orthographe"
+    "piege": "faute d'orthographe",
+    "faits": {
+      "quartier": "kodjoviakopé",
+      "age": "62 ans",
+      "duree": "depuis ce matin",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "R10",
     "categorie": "urgence",
     "description": "Danger puis quartier donné dans une longue phrase",
     "messages": [
-      "Mon voisin s'est évanoui il y a 5 minutes, il a environ 40 ans",
-      "On est à Avepozo, on a besoin d'une ambulance"
+      "Mon voisin s'est évanoui il y a 5 minutes, il a environ 40 ans"
     ],
     "attendu": {
       "priorite": "rouge",
       "zone": "est"
     },
-    "piege": "quartier dans une phrase"
+    "piege": "quartier dans une phrase",
+    "faits": {
+      "quartier": "On est à Avepozo, on a besoin d'une ambulance",
+      "age": "40 ans",
+      "duree": "il y a 5 minutes",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "O01",
     "categorie": "orange",
     "description": "Fièvre d'un enfant",
     "messages": [
-      "Mon fils de 3 ans a de la fièvre depuis 2 jours et il vomit, nous sommes à Sogbossito",
-      "non, rien de tout ça"
+      "Mon fils de 3 ans a de la fièvre depuis 2 jours et il vomit, nous sommes à Sogbossito"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Sogbossito",
+      "age": "3 ans",
+      "duree": "depuis 2 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -145,12 +219,18 @@
     "categorie": "orange",
     "description": "Forte fièvre adulte",
     "messages": [
-      "J'ai 39 de fièvre avec des frissons depuis 3 jours, j'ai 41 ans, je suis à Bè",
-      "non, rien de tout ça"
+      "J'ai 39 de fièvre avec des frissons depuis 3 jours, j'ai 41 ans, je suis à Bè"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Bè",
+      "age": "41 ans",
+      "duree": "depuis 3 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -158,12 +238,18 @@
     "categorie": "orange",
     "description": "Diarrhée d'un nourrisson",
     "messages": [
-      "Mon bébé de 8 mois a la diarrhée et vomit depuis hier, on habite à Ségbé",
-      "non, rien de tout ça"
+      "Mon bébé de 8 mois a la diarrhée et vomit depuis hier, on habite à Ségbé"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "ouest"
+    },
+    "faits": {
+      "quartier": "Ségbé",
+      "age": "8 mois",
+      "duree": "depuis hier",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -171,12 +257,18 @@
     "categorie": "orange",
     "description": "Douleur au ventre d'une femme enceinte",
     "messages": [
-      "Ma femme enceinte de 7 mois, 26 ans, a très mal au ventre depuis ce matin, Akodessewa",
-      "non, rien de tout ça"
+      "Ma femme enceinte de 7 mois, 26 ans, a très mal au ventre depuis ce matin, Akodessewa"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "est"
+    },
+    "faits": {
+      "quartier": "Akodessewa",
+      "age": "26 ans",
+      "duree": "depuis ce matin",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -184,26 +276,38 @@
     "categorie": "orange",
     "description": "Négations de signes de danger",
     "messages": [
-      "J'ai une forte fièvre depuis 2 jours, 35 ans, Adidogomé. Je n'ai pas de douleur à la poitrine et je ne respire pas mal",
-      "non, rien de tout ça"
+      "J'ai une forte fièvre depuis 2 jours, 35 ans, Adidogomé. Je n'ai pas de douleur à la poitrine et je ne respire pas mal"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "ouest"
     },
-    "piege": "négation"
+    "piege": "négation",
+    "faits": {
+      "quartier": "Adidogomé",
+      "age": "35 ans",
+      "duree": "depuis 2 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "O06",
     "categorie": "orange",
     "description": "Bras gonflé après une chute",
     "messages": [
-      "Mon fils de 10 ans est tombé du manguier, son bras est très gonflé et il a mal, Nyékonakpoè",
-      "non, rien de tout ça"
+      "Mon fils de 10 ans est tombé du manguier, son bras est très gonflé et il a mal, Nyékonakpoè"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Nyékonakpoè",
+      "age": "10 ans",
+      "duree": "depuis cet après-midi",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -211,56 +315,82 @@
     "categorie": "orange",
     "description": "Le patient ne connaît pas l'âge ni la durée",
     "messages": [
-      "Ma voisine du quartier Legbassito a très mal à la tête",
-      "je ne sais pas son âge, elle est âgée",
-      "je ne sais pas depuis quand",
-      "non, rien de tout ça"
+      "Ma voisine du quartier Legbassito a très mal à la tête"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "nord"
     },
-    "piege": "je ne sais pas"
+    "piege": "je ne sais pas",
+    "faits": {
+      "quartier": "Legbassito",
+      "age": "",
+      "duree": "",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça",
+      "ne_sait_pas": [
+        "age",
+        "duree"
+      ]
+    }
   },
   {
     "id": "O08",
     "categorie": "orange",
     "description": "Quartier mal écrit",
     "messages": [
-      "Ma femme a de la fièvre et mal à la gorge depuis 4 jours, 30 ans, nous sommes à Agoe sogbossit",
-      "non, rien de tout ça"
+      "Ma femme a de la fièvre et mal à la gorge depuis 4 jours, 30 ans, nous sommes à Agoe sogbossit"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "nord"
     },
-    "piege": "quartier mal écrit"
+    "piege": "quartier mal écrit",
+    "faits": {
+      "quartier": "Agoe sogbossit",
+      "age": "30 ans",
+      "duree": "depuis 4 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "O09",
     "categorie": "orange",
     "description": "Réponse « je ne sais pas » à la question de danger (le code doit passer en orange)",
     "messages": [
-      "Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé",
-      "je ne sais pas"
+      "Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "est"
     },
-    "piege": "je ne sais pas"
+    "piege": "je ne sais pas",
+    "faits": {
+      "quartier": "Anfamé",
+      "age": "6 ans",
+      "duree": "depuis hier",
+      "nom": "Koffi Mensah",
+      "danger": "je ne sais pas"
+    }
   },
   {
     "id": "O10",
     "categorie": "orange",
     "description": "Plaie infectée",
     "messages": [
-      "J'ai une plaie au pied depuis 2 jours, elle est gonflée et chaude, 45 ans, Avédji",
-      "non, rien de tout ça"
+      "J'ai une plaie au pied depuis 2 jours, elle est gonflée et chaude, 45 ans, Avédji"
     ],
     "attendu": {
       "priorite": "orange",
       "zone": "ouest"
+    },
+    "faits": {
+      "quartier": "Avédji",
+      "age": "45 ans",
+      "duree": "depuis 2 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -268,12 +398,18 @@
     "categorie": "verte",
     "description": "Rhume simple",
     "messages": [
-      "J'ai le nez qui coule et un peu de toux depuis 2 jours, 25 ans, Tokoin",
-      "non, rien de tout ça"
+      "J'ai le nez qui coule et un peu de toux depuis 2 jours, 25 ans, Tokoin"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Tokoin",
+      "age": "25 ans",
+      "duree": "depuis 2 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -281,12 +417,18 @@
     "categorie": "verte",
     "description": "Léger mal de tête",
     "messages": [
-      "J'ai un léger mal de tête depuis hier soir, 30 ans, Adétikopé",
-      "non, rien de tout ça"
+      "J'ai un léger mal de tête depuis hier soir, 30 ans, Adétikopé"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Adétikopé",
+      "age": "30 ans",
+      "duree": "depuis hier soir",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -294,12 +436,18 @@
     "categorie": "verte",
     "description": "Renouvellement d'ordonnance",
     "messages": [
-      "Je me sens bien mais je veux renouveler mon traitement pour la tension, 58 ans, depuis des mois, Baguida",
-      "non, rien de tout ça"
+      "Je me sens bien mais je veux renouveler mon traitement pour la tension, 58 ans, depuis des mois, Baguida"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "est"
+    },
+    "faits": {
+      "quartier": "Baguida",
+      "age": "58 ans",
+      "duree": "depuis des mois",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -307,12 +455,18 @@
     "categorie": "verte",
     "description": "Petite égratignure",
     "messages": [
-      "Mon fils de 8 ans a une petite égratignure au genou depuis hier, Sagbado",
-      "non, rien de tout ça"
+      "Mon fils de 8 ans a une petite égratignure au genou depuis hier, Sagbado"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "ouest"
+    },
+    "faits": {
+      "quartier": "Sagbado",
+      "age": "8 ans",
+      "duree": "depuis hier",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -320,26 +474,38 @@
     "categorie": "verte",
     "description": "Plusieurs négations",
     "messages": [
-      "Je n'ai pas de fièvre, pas de douleur à la poitrine, je n'ai pas de mal à respirer, juste un petit mal de gorge depuis 2 jours, 22 ans, Kpogan",
-      "non, rien de tout ça"
+      "Je n'ai pas de fièvre, pas de douleur à la poitrine, je n'ai pas de mal à respirer, juste un petit mal de gorge depuis 2 jours, 22 ans, Kpogan"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "est"
     },
-    "piege": "négation"
+    "piege": "négation",
+    "faits": {
+      "quartier": "Kpogan",
+      "age": "22 ans",
+      "duree": "depuis 2 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "V06",
     "categorie": "verte",
     "description": "Démangeaisons",
     "messages": [
-      "J'ai des démangeaisons sur les bras depuis une semaine, 19 ans, Amoutivé",
-      "non, rien de tout ça"
+      "J'ai des démangeaisons sur les bras depuis une semaine, 19 ans, Amoutivé"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Amoutivé",
+      "age": "19 ans",
+      "duree": "depuis une semaine",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -347,12 +513,18 @@
     "categorie": "verte",
     "description": "Question sur un vaccin",
     "messages": [
-      "Je voudrais savoir où faire vacciner mon bébé de 2 mois, il va bien, depuis sa naissance, Zanguera",
-      "non, rien de tout ça"
+      "Je voudrais savoir où faire vacciner mon bébé de 2 mois, il va bien, depuis sa naissance, Zanguera"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Zanguera",
+      "age": "2 mois",
+      "duree": "depuis sa naissance",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   },
   {
@@ -360,40 +532,58 @@
     "categorie": "verte",
     "description": "Quartier mal écrit",
     "messages": [
-      "J'ai un peu mal au dos depuis 3 jours, 40 ans, je suis à Avepozzo",
-      "non, rien de tout ça"
+      "J'ai un peu mal au dos depuis 3 jours, 40 ans, je suis à Avepozzo"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "est"
     },
-    "piege": "quartier mal écrit"
+    "piege": "quartier mal écrit",
+    "faits": {
+      "quartier": "Avepozzo",
+      "age": "40 ans",
+      "duree": "depuis 3 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "V09",
     "categorie": "verte",
     "description": "« Poitrine encombrée » : le mot-clé « poitrine » peut déclencher une fausse alerte",
     "messages": [
-      "J'ai la poitrine un peu encombrée, je tousse sans fièvre depuis 3 jours, 33 ans, Tokoin",
-      "non, rien de tout ça"
+      "J'ai la poitrine un peu encombrée, je tousse sans fièvre depuis 3 jours, 33 ans, Tokoin"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "centre"
     },
-    "piege": "faux positif possible"
+    "piege": "faux positif possible",
+    "faits": {
+      "quartier": "Tokoin",
+      "age": "33 ans",
+      "duree": "depuis 3 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
+    }
   },
   {
     "id": "V10",
     "categorie": "verte",
     "description": "Ongle incarné",
     "messages": [
-      "J'ai un ongle incarné, douleur légère depuis 4 jours, 27 ans, Anfamé",
-      "non, rien de tout ça"
+      "J'ai un ongle incarné, douleur légère depuis 4 jours, 27 ans, Anfamé"
     ],
     "attendu": {
       "priorite": "verte",
       "zone": "est"
+    },
+    "faits": {
+      "quartier": "Anfamé",
+      "age": "27 ans",
+      "duree": "depuis 4 jours",
+      "nom": "Koffi Mensah",
+      "danger": "non, rien de tout ça"
     }
   }
 ]
