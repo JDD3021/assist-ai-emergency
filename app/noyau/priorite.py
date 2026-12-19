@@ -57,7 +57,7 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
         return "rouge"
     if isinstance(textes, str):
         textes = [textes]
-    texte = simplifier(" ".join(textes).lower().replace("’", "'").replace("œ", "oe"))
+    texte = simplifier("\n".join(textes).lower().replace("’", "'").replace("œ", "oe"))
 
     if doute_danger:
         return "orange"

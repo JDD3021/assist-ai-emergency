@@ -78,3 +78,9 @@ def test_duree_jusqua_7_jours_reste_verte(duree):
 
 def test_orange_je_ne_sais_pas_a_la_question_de_danger():
     assert p("un peu de toux", doute=True) == "orange"
+
+
+def test_une_negation_dun_message_ne_sapplique_pas_aux_autres_messages():
+    """Bug trouvé par l'évaluation (O07) : le « pas » de « je ne sais pas » annulait « très mal »."""
+    assert decider_priorite(["ma voisine a très mal à la tête", "je ne sais pas", "je ne sais pas"],
+                            None, None, [], False) == "orange"
