@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 ngrok.exe
 .pytest_cache/
+audio_cache/
+voix/

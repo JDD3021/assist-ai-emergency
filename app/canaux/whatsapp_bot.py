@@ -37,6 +37,34 @@ def envoyer_message(numero: str, texte: str) -> None:
         print("  ERREUR WhatsApp :", r.text)   # souvent : jeton expiré (24 h)
 
 
+def envoyer_note_vocale(numero: str, texte: str) -> None:
+    """Synthèse puis envoi en 2 temps (upload du fichier, puis message de type "audio")."""
+    from app.audio import synthese
+    chemin = synthese.parler(texte)
+    try:
+        with open(chemin, "rb") as f:
+            r = httpx.post(f"{GRAPH}/{PHONE_ID}/media", headers=ENTETES, timeout=30,
+                           data={"messaging_product": "whatsapp", "type": "audio/ogg"},
+                           files={"file": ("reponse.ogg", f, "audio/ogg")})
+        r.raise_for_status()
+        r2 = httpx.post(f"{GRAPH}/{PHONE_ID}/messages", headers=ENTETES, timeout=15, json={
+            "messaging_product": "whatsapp", "recipient_type": "individual",
+            "to": numero, "type": "audio", "audio": {"id": r.json()["id"]}})
+        r2.raise_for_status()
+    finally:
+        synthese.liberer(chemin)
+
+
+def envoyer_reponse(numero: str, texte: str, en_voix: bool) -> None:
+    """Toujours le texte d'abord (trace écrite). L'audio est un bonus : s'il échoue, on continue."""
+    envoyer_message(numero, texte)
+    if en_voix:
+        try:
+            envoyer_note_vocale(numero, texte)
+        except Exception as e:
+            print(f"  Note vocale non envoyée ({e!r}) : le texte a été envoyé")
+
+
 def telecharger_audio(media_id: str) -> str:
     """Les notes vocales WhatsApp se téléchargent en 2 temps : on demande l'URL, puis le fichier."""
     import tempfile
@@ -61,7 +89,8 @@ def creer_routes(traiter) -> APIRouter:
 
     def traiter_message(message: dict) -> None:
         numero = message["from"]
-        if message.get("type") == "audio":
+        en_voix = message.get("type") == "audio"   # le patient parle -> on lui répond aussi à voix haute
+        if en_voix:
             from app.audio.transcription import transcrire
             envoyer_message(numero, "🎧 J'écoute votre message vocal...")
             chemin = telecharger_audio(message["audio"]["id"])
@@ -79,7 +108,7 @@ def creer_routes(traiter) -> APIRouter:
         else:
             envoyer_message(numero, "Merci d'écrire ou d'envoyer une note vocale.")
             return
-        traiter(f"wa:{numero}", texte, lambda _id, t: envoyer_message(numero, t))
+        traiter(f"wa:{numero}", texte, lambda _id, t: envoyer_reponse(numero, t, en_voix))
 
     deja_vus: set[str] = set()   # identifiants des messages déjà traités
 
