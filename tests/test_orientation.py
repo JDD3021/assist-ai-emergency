@@ -28,3 +28,15 @@ def test_verte_va_au_centre_de_sante():
 if __name__ == "__main__":
     test_zones(); test_rouge_va_aux_urgences(); test_verte_va_au_centre_de_sante()
     print("Tous les tests passent ✅")
+
+
+def test_quartier_court_mot_entier_seulement():
+    # "besoin" ne doit PAS être pris pour le quartier "Bè" (zone centre)
+    assert trouver_zone("On est à Avepozo, on a besoin d'une ambulance") == "est"
+    assert trouver_zone("j'ai besoin d'aide à Bè") == "centre"
+    assert trouver_zone("j'ai besoin d'aide") is None
+    assert trouver_zone("beaucoup de monde") is None
+
+
+def test_meilleure_correspondance_gagne():
+    assert trouver_zone("agoe sogbossit") == "nord"

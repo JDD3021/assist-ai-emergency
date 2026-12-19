@@ -39,11 +39,18 @@ SIGNES_DANGER = {
     "douleur à la poitrine": ["poitrine", "thoracique", "mal au coeur", "mal au cœur", "douleur au coeur",
                               "douleur au cœur"],
     "difficulté à respirer": ["mal à respirer", "respire mal", "respire difficilement", "difficulté à respirer",
-                              "difficultés à respirer", "arrive pas à respirer", "peine à respirer",
+                              "difficultés à respirer", "peine à respirer",
                               "essouffl", "étouff"],
-    "perte de connaissance": ["perdu connaissance", "évanoui", "inconscient", "ne répond plus"],
+    "perte de connaissance": ["perdu connaissance", "évanoui", "inconscient"],
     "convulsions": ["convuls", "crise d'épilepsie"],
     "saignement abondant": ["saigne beaucoup", "saignement abondant", "beaucoup de sang", "hémorragie"],
+}
+# Expressions de danger qui CONTIENNENT une négation ("il arrive pas à respirer") : on les cherche
+# AVANT le filtre des négations, sinon le filtre les ignorerait.
+SIGNES_DANGER_AVEC_NEGATION = {
+    "difficulté à respirer": ["arrive pas à respirer", "arrive pas a respirer", "n'arrive pas à respirer",
+                              "n'arrive pas a respirer", "ne respire plus", "respire presque plus"],
+    "perte de connaissance": ["ne répond plus", "ne repond plus"],
 }
 NEGATIONS = re.compile(r"\b(pas|aucun|aucune|jamais|sans|ni)\b")
 
@@ -60,6 +67,9 @@ def detecter_dangers(texte: str) -> list[str]:
     """
     trouves = []
     texte = texte.lower().replace("’", "'")
+    for signe, expressions in SIGNES_DANGER_AVEC_NEGATION.items():
+        if any(e in texte for e in expressions) and signe not in trouves:
+            trouves.append(signe)
     morceaux = re.split(r"[,.;!?\n]| et | mais | juste | sauf | seulement | par contre | quand même ", texte)
     for morceau in morceaux:
         if NEGATIONS.search(morceau):

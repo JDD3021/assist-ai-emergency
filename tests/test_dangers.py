@@ -26,3 +26,15 @@ if __name__ == "__main__":
         if d(t):
             print("❌ FAUSSE ALERTE :", t, d(t)); erreurs += 1
     print("Tous les tests passent ✅" if not erreurs else f"{erreurs} erreur(s)")
+
+
+def test_expressions_avec_negation_integree():
+    assert d("il arrive pas à respirer")
+    assert d("il arrive pas a respirer")
+    assert d("il ne respire presque plus")
+    assert d("elle ne respire plus")
+    assert d("mon fils ne répond plus")
+
+
+def test_vraie_negation_pas_de_danger():
+    assert d("je n'ai pas de mal à respirer") == []

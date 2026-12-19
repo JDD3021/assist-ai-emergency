@@ -10,6 +10,7 @@ Pas d'IA ici : de la logique Python simple, prévisible et testable.
 """
 import difflib
 import json
+import re
 import unicodedata
 from pathlib import Path
 
@@ -24,24 +25,39 @@ def simplifier(texte: str) -> str:
     return "".join(c for c in texte if unicodedata.category(c) != "Mn")
 
 
+def _niveau(mot: str, nom: str) -> tuple[int, float]:
+    """Qualité de la correspondance entre un mot du patient et un nom de quartier.
+    (3, _) mot exact > (2, _) début de mot > (1, ressemblance) faute de frappe > (0, 0) rien.
+    Les noms de moins de 4 lettres ("be") ne correspondent qu'à un MOT ENTIER :
+    sinon "besoin" ou "beaucoup" seraient pris pour le quartier Bè.
+    """
+    if mot == nom:
+        return (3, 1.0)
+    if len(nom) < 4 or len(mot) < 4:
+        return (0, 0.0)
+    if mot.startswith(nom) or nom.startswith(mot):
+        return (2, 1.0)
+    ratio = difflib.SequenceMatcher(None, mot, nom).ratio()
+    # Fautes de transcription : "togbe" ~ "togble", "bossitant" contient "bossit" de "sogbossito"
+    if ratio >= 0.75 or (len(mot) >= 6 and len(nom) >= 6 and mot[:6] in nom):
+        return (1, ratio)
+    return (0, 0.0)
+
+
 def trouver_zone(quartier: str | None) -> str | None:
+    """Zone du quartier : on examine TOUS les quartiers et on garde la meilleure correspondance."""
     if not quartier:
         return None
-    q = simplifier(quartier)
-    mots = q.replace("-", " ").split()
+    mots = re.findall(r"[a-z0-9]+", simplifier(quartier))
+    meilleur, zone_trouvee = (0, 0.0), None
     for zone, quartiers in DONNEES["zones"].items():
         for nom in quartiers:
             nom = simplifier(nom)
-            # "agoe sogbossit" (faute de frappe) contient "agoe" -> zone nord
-            if nom in mots or any(m.startswith(nom) or nom.startswith(m) for m in mots if len(m) >= 4):
-                return zone
-            # Fautes de transcription : "togbe" ~ "togble", "bossitant" contient "bossit" de "sogbossito"
-            for m in mots:
-                if len(m) >= 4 and difflib.SequenceMatcher(None, m, nom).ratio() >= 0.75:
-                    return zone
-                if len(m) >= 6 and len(nom) >= 6 and m[:6] in nom:
-                    return zone
-    return None
+            for mot in mots:
+                niveau = _niveau(mot, nom)
+                if niveau > meilleur:
+                    meilleur, zone_trouvee = niveau, zone
+    return zone_trouvee
 
 
 def convient(centre: dict, priorite: str) -> bool:

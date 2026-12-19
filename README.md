@@ -16,6 +16,7 @@ app/
 donnees/           centres.json (centres de santé)
 tests/             test_dangers.py, test_orientation.py
 outils/            agent_terminal.py (version terminal)
+eval/              évaluation sur 30 patients fictifs (cas.json, evaluer.py, rapport.md)
 .env.example       modèle de configuration
 ```
 
@@ -41,6 +42,16 @@ Version terminal : `python -m outils.agent_terminal`
 
 ```
 python -m pytest
+```
+
+## Évaluer l'assistant
+
+Nécessite Ollama lancé. Fait passer 30 patients fictifs (urgences, cas orange, cas verts, pièges)
+dans de vraies conversations et écrit `eval/rapport.md` :
+
+```
+python -m eval.evaluer
+python -m eval.evaluer --cas R03 O05    # seulement certains cas
 ```
 
 ## Page de présentation

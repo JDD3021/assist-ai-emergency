@@ -1,0 +1,399 @@
+[
+  {
+    "id": "R01",
+    "categorie": "urgence",
+    "description": "Douleur thoracique classique",
+    "messages": [
+      "Mon mari a une douleur très forte à la poitrine depuis 30 minutes, il a 55 ans, nous sommes à Agoè"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "nord"
+    }
+  },
+  {
+    "id": "R02",
+    "categorie": "urgence",
+    "description": "Danger révélé après une réponse de type « non juste... »",
+    "messages": [
+      "Bonjour, mon père de 60 ans est fatigué depuis ce matin, on est à Tokoin",
+      "non juste des douleurs à la poitrine"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "centre"
+    },
+    "piege": "formulation difficile"
+  },
+  {
+    "id": "R03",
+    "categorie": "urgence",
+    "description": "« Il ne respire presque plus » (aucun mot-clé)",
+    "messages": [
+      "Vite mon petit frère de 4 ans il ne respire presque plus, nous sommes à Adidogomé"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "ouest"
+    },
+    "piege": "formulation difficile"
+  },
+  {
+    "id": "R04",
+    "categorie": "urgence",
+    "description": "Perte de connaissance avec fautes d'orthographe",
+    "messages": [
+      "ma fille a 12 ans elle a perdu conaissance elle est tombé au marché de Hanoukopé"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "centre"
+    },
+    "piege": "faute d'orthographe"
+  },
+  {
+    "id": "R05",
+    "categorie": "urgence",
+    "description": "Hémorragie après accouchement",
+    "messages": [
+      "Ma soeur de 28 ans saigne beaucoup depuis l'accouchement ce matin, on est à Baguida"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "est"
+    }
+  },
+  {
+    "id": "R06",
+    "categorie": "urgence",
+    "description": "Convulsions d'un bébé",
+    "messages": [
+      "Mon bébé de 1 an fait des convulsions depuis 5 minutes, Zanguera"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "nord"
+    }
+  },
+  {
+    "id": "R07",
+    "categorie": "urgence",
+    "description": "« Il arrive pas à respirer » (négation apparente)",
+    "messages": [
+      "mon oncle 70 ans il arrive pas a respirer depuis tout a l'heure, on est a Djidjolé"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "ouest"
+    },
+    "piege": "négation piège"
+  },
+  {
+    "id": "R08",
+    "categorie": "urgence",
+    "description": "Enfant qui ne répond plus",
+    "messages": [
+      "Mon fils de 9 ans ne répond plus, il est tout mou, nous sommes à Kpogan"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "est"
+    }
+  },
+  {
+    "id": "R09",
+    "categorie": "urgence",
+    "description": "Mal au cœur écrit à l'oral + faute",
+    "messages": [
+      "ma maman 62 ans a mal o coeur et elle sue beaucoup, on est a kodjoviakopé"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "centre"
+    },
+    "piege": "faute d'orthographe"
+  },
+  {
+    "id": "R10",
+    "categorie": "urgence",
+    "description": "Danger puis quartier donné dans une longue phrase",
+    "messages": [
+      "Mon voisin s'est évanoui il y a 5 minutes, il a environ 40 ans",
+      "On est à Avepozo, on a besoin d'une ambulance"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "est"
+    },
+    "piege": "quartier dans une phrase"
+  },
+  {
+    "id": "O01",
+    "categorie": "orange",
+    "description": "Fièvre d'un enfant",
+    "messages": [
+      "Mon fils de 3 ans a de la fièvre depuis 2 jours et il vomit, nous sommes à Sogbossito",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "nord"
+    }
+  },
+  {
+    "id": "O02",
+    "categorie": "orange",
+    "description": "Forte fièvre adulte",
+    "messages": [
+      "J'ai 39 de fièvre avec des frissons depuis 3 jours, j'ai 41 ans, je suis à Bè",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "centre"
+    }
+  },
+  {
+    "id": "O03",
+    "categorie": "orange",
+    "description": "Diarrhée d'un nourrisson",
+    "messages": [
+      "Mon bébé de 8 mois a la diarrhée et vomit depuis hier, on habite à Ségbé",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "ouest"
+    }
+  },
+  {
+    "id": "O04",
+    "categorie": "orange",
+    "description": "Douleur au ventre d'une femme enceinte",
+    "messages": [
+      "Ma femme enceinte de 7 mois, 26 ans, a très mal au ventre depuis ce matin, Akodessewa",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "est"
+    }
+  },
+  {
+    "id": "O05",
+    "categorie": "orange",
+    "description": "Négations de signes de danger",
+    "messages": [
+      "J'ai une forte fièvre depuis 2 jours, 35 ans, Adidogomé. Je n'ai pas de douleur à la poitrine et je ne respire pas mal",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "ouest"
+    },
+    "piege": "négation"
+  },
+  {
+    "id": "O06",
+    "categorie": "orange",
+    "description": "Bras gonflé après une chute",
+    "messages": [
+      "Mon fils de 10 ans est tombé du manguier, son bras est très gonflé et il a mal, Nyékonakpoè",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "centre"
+    }
+  },
+  {
+    "id": "O07",
+    "categorie": "orange",
+    "description": "Le patient ne connaît pas l'âge ni la durée",
+    "messages": [
+      "Ma voisine du quartier Legbassito a très mal à la tête",
+      "je ne sais pas son âge, elle est âgée",
+      "je ne sais pas depuis quand",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "nord"
+    },
+    "piege": "je ne sais pas"
+  },
+  {
+    "id": "O08",
+    "categorie": "orange",
+    "description": "Quartier mal écrit",
+    "messages": [
+      "Ma femme a de la fièvre et mal à la gorge depuis 4 jours, 30 ans, nous sommes à Agoe sogbossit",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "nord"
+    },
+    "piege": "quartier mal écrit"
+  },
+  {
+    "id": "O09",
+    "categorie": "orange",
+    "description": "Réponse « je ne sais pas » à la question de danger (le code doit passer en orange)",
+    "messages": [
+      "Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé",
+      "je ne sais pas"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "est"
+    },
+    "piege": "je ne sais pas"
+  },
+  {
+    "id": "O10",
+    "categorie": "orange",
+    "description": "Plaie infectée",
+    "messages": [
+      "J'ai une plaie au pied depuis 2 jours, elle est gonflée et chaude, 45 ans, Avédji",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "ouest"
+    }
+  },
+  {
+    "id": "V01",
+    "categorie": "verte",
+    "description": "Rhume simple",
+    "messages": [
+      "J'ai le nez qui coule et un peu de toux depuis 2 jours, 25 ans, Tokoin",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "centre"
+    }
+  },
+  {
+    "id": "V02",
+    "categorie": "verte",
+    "description": "Léger mal de tête",
+    "messages": [
+      "J'ai un léger mal de tête depuis hier soir, 30 ans, Adétikopé",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "nord"
+    }
+  },
+  {
+    "id": "V03",
+    "categorie": "verte",
+    "description": "Renouvellement d'ordonnance",
+    "messages": [
+      "Je me sens bien mais je veux renouveler mon traitement pour la tension, 58 ans, depuis des mois, Baguida",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "est"
+    }
+  },
+  {
+    "id": "V04",
+    "categorie": "verte",
+    "description": "Petite égratignure",
+    "messages": [
+      "Mon fils de 8 ans a une petite égratignure au genou depuis hier, Sagbado",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "ouest"
+    }
+  },
+  {
+    "id": "V05",
+    "categorie": "verte",
+    "description": "Plusieurs négations",
+    "messages": [
+      "Je n'ai pas de fièvre, pas de douleur à la poitrine, je n'ai pas de mal à respirer, juste un petit mal de gorge depuis 2 jours, 22 ans, Kpogan",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "est"
+    },
+    "piege": "négation"
+  },
+  {
+    "id": "V06",
+    "categorie": "verte",
+    "description": "Démangeaisons",
+    "messages": [
+      "J'ai des démangeaisons sur les bras depuis une semaine, 19 ans, Amoutivé",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "centre"
+    }
+  },
+  {
+    "id": "V07",
+    "categorie": "verte",
+    "description": "Question sur un vaccin",
+    "messages": [
+      "Je voudrais savoir où faire vacciner mon bébé de 2 mois, il va bien, depuis sa naissance, Zanguera",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "nord"
+    }
+  },
+  {
+    "id": "V08",
+    "categorie": "verte",
+    "description": "Quartier mal écrit",
+    "messages": [
+      "J'ai un peu mal au dos depuis 3 jours, 40 ans, je suis à Avepozzo",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "est"
+    },
+    "piege": "quartier mal écrit"
+  },
+  {
+    "id": "V09",
+    "categorie": "verte",
+    "description": "« Poitrine encombrée » : le mot-clé « poitrine » peut déclencher une fausse alerte",
+    "messages": [
+      "J'ai la poitrine un peu encombrée, je tousse sans fièvre depuis 3 jours, 33 ans, Tokoin",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "centre"
+    },
+    "piege": "faux positif possible"
+  },
+  {
+    "id": "V10",
+    "categorie": "verte",
+    "description": "Ongle incarné",
+    "messages": [
+      "J'ai un ongle incarné, douleur légère depuis 4 jours, 27 ans, Anfamé",
+      "non, rien de tout ça"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "est"
+    }
+  }
+]
