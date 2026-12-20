@@ -95,6 +95,7 @@ async function charger() {
           #${f.id} · ${texte(f.nom || "Nom inconnu")}${f.age ? ", " + f.age + " ans" : ""}</div>
         <div class="details">
           ${f.signes_de_danger.length ? `<div class="danger">⚠️ ${texte(f.signes_de_danger.join(", "))}</div>` : ""}
+          ${f.raison_modele ? `<div>🤖 Avis du modèle, ${texte(f.raison_modele)}</div>` : ""}
           🩺 ${texte(f.symptomes.join(", ") || "—")}${f.debut_symptomes ? " · depuis " + texte(f.debut_symptomes) : ""}<br>
           📍 ${texte(f.quartier || "quartier inconnu")} → ${texte(f.centre || "—")}<br>
           ${f.rendez_vous ? "📅 RDV " + dateCourte(f.rendez_vous) + "<br>" : ""}

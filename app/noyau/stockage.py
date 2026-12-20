@@ -28,8 +28,11 @@ CREATE TABLE IF NOT EXISTS fiches (
     quartier TEXT, priorite TEXT,
     centre TEXT, telephone_centre TEXT,
     rendez_vous TEXT,                 -- date et heure, ou NULL pour les urgences
-    statut TEXT                       -- 'nouveau' | 'pris en charge' | 'terminé'
+    statut TEXT,                      -- 'nouveau' | 'pris en charge' | 'terminé'
+    raison_modele TEXT                -- avis du modèle (filet de sécurité), peut être NULL
 )""")
+if "raison_modele" not in {c["name"] for c in _db.execute("PRAGMA table_info(fiches)")}:
+    _db.execute("ALTER TABLE fiches ADD COLUMN raison_modele TEXT")     # base créée avant
 _db.commit()
 
 JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
@@ -61,13 +64,14 @@ def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
     with _verrou:
         cur = _db.execute(
             "INSERT INTO fiches (recu_le, telephone, canal, nom, age, symptomes, debut_symptomes, "
-            "signes_de_danger, quartier, priorite, centre, telephone_centre, rendez_vous, statut) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "signes_de_danger, quartier, priorite, centre, telephone_centre, rendez_vous, statut, raison_modele) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (datetime.now().isoformat(timespec="seconds"), conv.telephone, canal, f.nom, f.age,
              json.dumps(f.symptomes, ensure_ascii=False), f.debut_symptomes,
              json.dumps(f.signes_de_danger, ensure_ascii=False), f.quartier, f.priorite,
              centre.get("nom"), centre.get("telephone"),
-             rdv.isoformat(timespec="minutes") if rdv else None, "nouveau"))
+             rdv.isoformat(timespec="minutes") if rdv else None, "nouveau",
+             f"{f.gravite_modele} : {f.raison_modele}" if f.raison_modele else None))
         _db.commit()
         numero = cur.lastrowid
     if rdv is None:

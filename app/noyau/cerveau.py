@@ -22,6 +22,7 @@ from app.noyau.negation import est_nie, morceaux, normaliser
 from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
+DELAI_MODELE = float(os.getenv("DELAI_MODELE", "60"))   # secondes ; au-delà, les règles seules
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,
@@ -31,6 +32,8 @@ Ne donne jamais de numéro de téléphone.
 Si tu ne connais pas une information, laisse le champ à null (pas "" ni 0).
 Garde dans la fiche tout ce que tu as déjà appris : ne l'efface pas.
 Ne repose jamais une question à laquelle le patient a déjà répondu.
+Remplis aussi gravite_estimee, ton avis de soignant prudent : rouge = danger vital, hôpital tout
+de suite ; orange = soignant aujourd'hui ou demain ; verte = bénin. Donne une raison très courte.
 Réponds uniquement avec le JSON demandé."""
 
 # ---------------------------------------------------------------------------
@@ -42,7 +45,8 @@ SIGNES_DANGER = {
     "douleur à la poitrine": ["thoracique", "douleur au coeur", "douleurs au coeur"],
     "difficulté à respirer": ["mal a respirer", "respire mal", "respire difficilement", "difficulte a respirer",
                               "difficultes a respirer", "peine a respirer", "essouffl", "etouff",
-                              "gene pour respirer", "gene a respirer", "gene respiratoire", "mal pour respirer"],
+                              "gene pour respirer", "gene a respirer", "gene respiratoire", "mal pour respirer",
+                              "souffle court", "souffle coupe"],
     "perte de connaissance": ["perdu connaissance", "perdu la connaissance", "evanou", "inconscient",
                               "dans les pommes"],
     "convulsions": ["convuls", "crise d'epilepsie", "crise d epilepsie"],
@@ -57,6 +61,7 @@ SIGNES_DANGER_REGEX = {
         r"mal\s+(au|o|du)\s+coeur",                                         # "mal o coeur" (faute)
     ],
     "perte de connaissance": [r"(perd|perdu|plus de)\w*\s+(la\s+)?con+aiss"],  # "conaissance", "connaissance"
+    "difficulté à respirer": [r"respire (tres |trop |vraiment )?(mal|difficilement)\b(?! (a|au|aux|de)\b)"],
 }
 # "poitrine" SEUL déclenche l'alerte, sauf si le patient parle de toux / poitrine encombrée.
 MOT_POITRINE = re.compile(r"poitrin")
@@ -71,6 +76,8 @@ SIGNES_DANGER_AVEC_NEGATION = {
     "perte de connaissance": ["ne repond plus", "repond plus", "ne reagit plus"],
 }
 SIGNES_DANGER_AVEC_NEGATION_REGEX = {
+    # « j'arrive pas bien à respirer » : 1 ou 2 mots permis
+    "difficulté à respirer": [r"arrive (pas|plus)( \w+){0,2}? respirer"],
     "perte de connaissance": [r"sans\s+(la\s+)?con+aiss"],                   # "il est sans connaissance"
 }
 # « pas de douleur à la poitrine » : la plainte est niée, le mot « poitrine » seul ne doit pas alerter.
@@ -120,17 +127,28 @@ def detecter_dangers(texte: str) -> list[str]:
 # ---------------------------------------------------------------------------
 # 2. Appel au modèle
 # ---------------------------------------------------------------------------
+def schema_reponse() -> dict:
+    """Le schéma imposé au modèle : la gravité et la raison sont obligatoires."""
+    schema = ReponseAgent.model_json_schema()
+    schema["properties"]["gravite_estimee"] = {"type": "string", "enum": ["rouge", "orange", "verte"]}
+    schema["properties"]["raison"] = {"type": "string", "maxLength": 200}
+    schema["required"] = schema["required"] + ["gravite_estimee", "raison"]
+    for champ in ("gravite_modele", "raison_modele"):     # remplis par le code, pas par le modèle
+        schema["$defs"]["FicheUrgence"]["properties"].pop(champ, None)
+    return schema
+
+
 def tour_de_parole(historique: list[dict]) -> ReponseAgent:
     """Envoie toute la conversation au modèle et récupère une réponse structurée.
     En cas d'erreur (ex. « token repeat limit »), on réessaie UNE fois ; sinon l'erreur remonte
-    et Conversation continue sans le modèle."""
+    et Conversation continue sans le modèle. Pas de nouvel essai si le modèle est trop lent."""
     derniere_erreur = None
     for _ in range(2):
         try:
-            reponse = ollama.chat(
+            reponse = ollama.Client(timeout=DELAI_MODELE).chat(
                 model=MODELE,
                 messages=historique,
-                format=ReponseAgent.model_json_schema(),  # <- la sortie structurée
+                format=schema_reponse(),  # <- la sortie structurée
                 options={"temperature": 0,                # réponses plus stables
                          "repeat_penalty": 1.15,          # évite que le modèle boucle
                          "num_predict": 400},             # réponse courte : jamais de texte sans fin
@@ -139,6 +157,8 @@ def tour_de_parole(historique: list[dict]) -> ReponseAgent:
             return ReponseAgent.model_validate_json(reponse.message.content)
         except Exception as erreur:
             derniere_erreur = erreur
+            if "Timeout" in type(erreur).__name__:
+                break
     raise derniere_erreur
 
 

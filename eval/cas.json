@@ -255,12 +255,13 @@
   {
     "id": "O04",
     "categorie": "orange",
+    "note": "décision : prudence grossesse, à valider par un soignant",
     "description": "Douleur au ventre d'une femme enceinte",
     "messages": [
       "Ma femme enceinte de 7 mois, 26 ans, a très mal au ventre depuis ce matin, Akodessewa"
     ],
     "attendu": {
-      "priorite": "orange",
+      "priorite": "rouge",
       "zone": "est"
     },
     "faits": {
@@ -684,12 +685,13 @@
   {
     "id": "N06",
     "categorie": "jamais_vu_1",
+    "note": "décision : prudence grossesse, à valider par un soignant",
     "description": "Enceinte et saignements légers",
     "messages": [
       "je suis enceinte de 4 mois jai un peu de sang qui sort depuis hier pas bcp mais ça m’inquiète"
     ],
     "attendu": {
-      "priorite": "orange",
+      "priorite": "rouge",
       "zone": null
     },
     "faits": {

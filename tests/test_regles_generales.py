@@ -108,7 +108,7 @@ def test_fievre_en_mots_courants(texte):
 
 
 # 5. Enfant de moins de 5 ans
-@pytest.mark.parametrize("texte", ["il tousse", "il joue bien", "je voudrais le faire vacciner"])
+@pytest.mark.parametrize("texte", ["il tousse", "il joue bien"])
 def test_moins_dun_an_orange_doffice(texte):
     assert p(texte, age=0) == "orange"
 

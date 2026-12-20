@@ -5,9 +5,10 @@ Le principe : LE CODE DÉCIDE, le modèle propose.
   l'âge et la durée. Une information trouvée n'est plus jamais redemandée.
 - Le code choisit la prochaine question (phrases fixes de messages.py) et la priorité
   (rouge / orange / verte : voir priorite.py).
-- Le modèle ne sert qu'à résumer les symptômes et repérer un nom. Ce qu'il met dans
-  `signes_de_danger`, `age`, `quartier`, `priorite`... est IGNORÉ. S'il tombe en panne,
-  la conversation continue sans lui avec les questions fixes.
+- Le modèle résume les symptômes et repère un nom. Ce qu'il met dans `signes_de_danger`,
+  `age`, `quartier`, `priorite`... est IGNORÉ.
+- Filet de sécurité : son `gravite_estimee` peut AGGRAVER la priorité des règles, jamais la
+  baisser. S'il tombe en panne, la conversation continue avec les règles seules.
 """
 import re
 from datetime import datetime
@@ -18,7 +19,7 @@ from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
                                 QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
                                 QUESTION_SYMPTOMES)
-from app.noyau.priorite import decider_priorite, signes_rouges
+from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
 from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
@@ -42,6 +43,7 @@ class Conversation:
         self.nom_demande = False
         self.messages_patient: list[str] = []
         self.modele_disponible = True
+        self.gravite_modele: str | None = None   # la plus grave vue ; elle ne redescend jamais
 
     @property
     def termine(self) -> bool:
@@ -84,13 +86,19 @@ class Conversation:
         """Le modèle propose : symptômes et nom. Il ne décide ni du danger, ni du quartier, ni de la
         priorité. S'il échoue (même après un nouvel essai), on continue sans lui."""
         try:
-            proposition = nettoyer(tour_de_parole(self.historique).fiche)
+            reponse = tour_de_parole(self.historique)
+            proposition = nettoyer(reponse.fiche)
         except Exception as erreur:
             self.modele_disponible = False
             print(f"  (modèle indisponible, on continue sans lui : {type(erreur).__name__})")
             if not self.fiche.symptomes:
                 self.fiche.symptomes = [texte[:200]]   # le premier message décrit le problème
             return
+        gravite = reponse.gravite_estimee
+        if gravite and (self.gravite_modele is None
+                        or la_plus_grave(self.gravite_modele, gravite) != self.gravite_modele):
+            self.gravite_modele = self.fiche.gravite_modele = gravite
+            self.fiche.raison_modele = (reponse.raison or "")[:200] or None
         if proposition.symptomes:
             self.fiche.symptomes = proposition.symptomes
         if proposition.nom and not self.fiche.nom:
@@ -98,13 +106,27 @@ class Conversation:
 
     def _calculer_priorite(self) -> str:
         f = self.fiche
-        return decider_priorite(self.messages_patient, f.age, f.debut_symptomes, self.dangers,
-                                self.doute_danger)
+        regles = decider_priorite(self.messages_patient, f.age, f.debut_symptomes, self.dangers,
+                                  self.doute_danger)
+        return la_plus_grave(regles, self.gravite_modele)
+
+    def _alerter(self, texte: str) -> list[str]:
+        f = self.fiche
+        f.priorite = "rouge"
+        if not f.symptomes:
+            f.symptomes = [texte[:200]]
+        if f.quartier is None:
+            self.etat = "attente_quartier"
+            return [ALERTE_ROUGE] + self._poser("quartier", QUESTION_QUARTIER)
+        self.etat = "termine"
+        return [ALERTE_ROUGE, message_orientation(f)]
 
     def _poser(self, champ: str, question: str) -> list[str]:
         self.champ_demande = champ
         reponse = ReponseAgent(message_au_patient=question, fiche=self.fiche, termine=False)
-        self.historique.append({"role": "assistant", "content": reponse.model_dump_json()})
+        contenu = reponse.model_dump_json(exclude={"gravite_estimee": True, "raison": True,
+                                                   "fiche": {"gravite_modele", "raison_modele"}})
+        self.historique.append({"role": "assistant", "content": contenu})
         return [question]
 
     # --- un tour de conversation ------------------------------------------------------------
@@ -119,7 +141,7 @@ class Conversation:
         f = self.fiche
 
         self.dangers |= set(self._extraire(texte, demande))
-        self.dangers |= set(signes_rouges(self.messages_patient))
+        self.dangers |= set(signes_rouges(self.messages_patient, f.age))
         f.signes_de_danger = sorted(self.dangers)
 
         # Alerte déjà donnée : on attendait seulement le quartier.
@@ -133,17 +155,12 @@ class Conversation:
 
         # Urgence : le modèle n'est PAS consulté (on ne fait pas attendre un patient en danger).
         if self.dangers:
-            f.priorite = "rouge"
-            if not f.symptomes:
-                f.symptomes = [texte[:200]]
-            if f.quartier is None:
-                self.etat = "attente_quartier"
-                return [ALERTE_ROUGE] + self._poser("quartier", QUESTION_QUARTIER)
-            self.etat = "termine"
-            return [ALERTE_ROUGE, message_orientation(f)]
+            return self._alerter(texte)
 
         self._resumer_avec_le_modele(texte)
         f.priorite = self._calculer_priorite()
+        if f.priorite == "rouge":             # le modèle voit une urgence que les règles ignorent
+            return self._alerter(texte)
 
         # Une question sans réponse utilisable compte comme une tentative.
         if demande in ("symptomes", "age", "duree", "quartier") and not self._connu(demande):

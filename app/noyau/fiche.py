@@ -24,6 +24,9 @@ class FicheUrgence(BaseModel):
         "inconnue",
         description="rouge = danger vital immédiat, orange = à voir aujourd'hui, verte = peut attendre",
     )
+    # Avis du modèle (filet de sécurité), pour le tableau de bord. Remplis par le code.
+    gravite_modele: Optional[str] = None
+    raison_modele: Optional[str] = None
 
 
 class ReponseAgent(BaseModel):
@@ -31,3 +34,5 @@ class ReponseAgent(BaseModel):
     message_au_patient: str = Field(description="La phrase à dire au patient (une seule question à la fois)")
     fiche: FicheUrgence
     termine: bool = Field(description="True quand la fiche est assez complète pour orienter le patient")
+    gravite_estimee: Optional[Literal["rouge", "orange", "verte"]] = None
+    raison: Optional[str] = None

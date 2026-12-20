@@ -8,7 +8,8 @@ from app.noyau.orientation import simplifier
 _FIEVRE = r"fievre|febrile|temperature|\bcorps( \w+){0,5}? (chauffe|chaud)|\bpalu\b|paludisme|frisson"
 _DOULEUR_FORTE = (r"tres mal|\bmal\b( \w+){0,3}? (tres )?fort|fort mal|forte?s? douleurs?|"
                   r"douleurs?( \w+){0,3}? (forte|intense|insupportable|atroce)|"
-                  r"tres douloureu|insupportable|atroce")
+                  r"tres douloureu|insupportable|atroce|\bme tue\b|\bbrul\w*( \w+){0,2}? fort\b|"
+                  r"arrive (plus|pas) (a )?(ni )?manger ni (a )?dormir")
 _CRITERES_DU_TEXTE = {
     "fièvre": _FIEVRE,
     "vomissements ou diarrhée": r"vomi|diarrh|selles liquides",
@@ -32,6 +33,30 @@ _COUP = r"\bcoups?\b|accident"
 _VISAGE_GORGE = r"(visage|figure|levres?|gorge|langue)"
 _GONFLEMENT_VISAGE = (rf"\b{_VISAGE_GORGE}\b(\W+\w+){{0,4}}?\W+(gonfl|enfle)|"
                       rf"(gonfl|enfle)\w*(\W+\w+){{0,4}}?\W+{_VISAGE_GORGE}\b")
+# Nouvelles catégories rouges. Les mots entre deux repères ne doivent pas être « pas ».
+_MOTS = r"(?:(?!pas\b)[\w']+ ){0,3}?"
+_SERPENT = r"\bserpent"
+_MORSURE = r"mordu|morsure|mordre|piqu"
+# « j'ai bu mes médicaments » veut dire « j'ai pris mon traitement » : pas une ingestion.
+_INGESTION = (r"\b(bu|avalee?)\b( [\w']+){0,5}? "
+              r"(petrole|essence|gasoil|javel|produit|poison|insecticide|raticide|acide|soude)|"
+              r"(?<!j'ai )\b(bu|avalee?)\b (?!(?:mon|ma|mes|son|sa|ses) )([\w']+ ){0,4}?(medicament|comprime|cachet)|"
+              r"(?<!j')\b(a|as) (bu|avalee?)\b (mes|tes) (medicament|comprime|cachet)|"
+              r"\bj'ai (bu|avalee?)\b (beaucoup|trop|tous|toute?s?)\b( [\w']+){0,3}? (medicament|comprime|cachet)")
+_CONFUSION = (rf"\bconfusion\b|parle {_MOTS}(confus|bizarre|n'importe)|(est|devient) {_MOTS}confus|"
+              rf"reconnait (plus|pas)\b|bouche {_MOTS}(tordue|deviee|de travers|sur le cote)|"
+              r"bouche (est )?partie sur le cote")
+_DIABETE = r"diabet"
+_MALAISE_DIABETE = rf"malaise|sueur|\bsue\b|transpir|confus|{_CONFUSION}"
+_BRULURE = (r"brulure(?!s? d'estomac)|\b(s'est|me suis|est|ete) brulee?\b|\bbrulee? (avec|par)\b|"
+            r"huile (chaude|bouillante)|eau bouillante|ebouillant|"
+            r"(renverse|verse)\w*( [\w']+){0,3}? eau chaude|eau chaude (sur|m'a|lui)")
+_BRULURE_GRAVE = (r"etendue|(grande|grosse|large) brulure|partout|tout (le|son) (bras|corps|dos|ventre)|"
+                  r"toute (la|sa) (jambe|poitrine|cuisse)|visage|figure|\byeux\b|\boeil\b|levres?")
+# Bébé sans symptôme venu pour un vaccin ou un contrôle.
+_VISITE = re.compile(r"vaccin|(visite|consultation) de controle|\bpesee\b")
+_PLAINTE_BEBE = (r"pleure|\bnez\b|respire|malade|chaud|chauffe|diarrh|vomi|\btou(x|sse)|rhume|fievre|"
+                 r"bouton|\bmal\b|refuse|\bmou\b|fatigu|gonfl|sang|saign|brul|tomb")
 # Détresse : alerte immédiate, sauf si le message permet d'écarter le danger.
 _DETRESSE = (r"au secours|aide[zr][ -]moi|\ba l'aide\b(?! d)|\burgences?\b|\b(il|elle) va mourir|"
              r"\bvene[zs] vite\b|\bvite (svp|s'il (vous|te) plait)")
@@ -64,7 +89,7 @@ def _duree_en_jours(duree: str | None) -> int:
     return n * _jours(m.group(2))
 
 
-def signes_rouges(textes: Iterable[str] | str) -> list[str]:
+def signes_rouges(textes: Iterable[str] | str, age: int | None = None) -> list[str]:
     """Situations « rouge » qui ne sont pas des signes de danger isolés.
 
     RÈGLES INDICATIVES, À VALIDER PAR UN SOIGNANT.
@@ -76,6 +101,16 @@ def signes_rouges(textes: Iterable[str] | str) -> list[str]:
     trouves = []
     if any(present(_DETRESSE, t) and not _DANGER_ECARTE.search(normaliser(t)) for t in textes):
         trouves.append("appel à l'aide")
+    if present(_SERPENT, tout) and present(_MORSURE, tout):
+        trouves.append("morsure de serpent")
+    if present(_INGESTION, tout):
+        trouves.append("produit ou médicament avalé")
+    if present(_CONFUSION, tout):
+        trouves.append("confusion ou trouble brutal de la parole")
+    if present(_DIABETE, tout) and present(_MALAISE_DIABETE, tout):
+        trouves.append("malaise chez une personne diabétique")
+    if present(_BRULURE, tout) and (present(_BRULURE_GRAVE, tout) or (age is not None and age < 5)):
+        trouves.append("brûlure grave")
     if present(r"\benceinte\b|grossesse", tout):
         sans_analyses = _PRISE_DE_SANG.sub(" ", normaliser(tout))
         if present(_SAIGNEMENT, sans_analyses) or present(_DOULEUR_GROSSESSE, tout):
@@ -88,19 +123,29 @@ def signes_rouges(textes: Iterable[str] | str) -> list[str]:
     return trouves
 
 
+_GRAVITE = {"verte": 0, "orange": 1, "rouge": 2}
+
+
+def la_plus_grave(regles: str, modele: str | None) -> str:
+    """Le modèle peut aggraver la priorité des règles, jamais la baisser."""
+    return modele if _GRAVITE.get(modele, -1) > _GRAVITE.get(regles, -1) else regles
+
+
 def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | None,
                      dangers: Iterable[str], doute_danger: bool) -> str:
     """Renvoie "rouge", "orange" ou "verte".
 
     RÈGLES INDICATIVES, À VALIDER PAR UN SOIGNANT.
+    - rouge  : morsure de serpent ; produit ou médicament avalé ; confusion ; diabétique avec
+               malaise, sueurs ou confusion ; brûlure étendue, au visage ou avant 5 ans ;
     - rouge  : un signe de danger (trouvé par mots-clés ou par un « oui ») ; un appel à l'aide
                (« au secours », « venez vite », « il va mourir »...) sans rien qui écarte le danger ;
                grossesse avec saignement, même léger, forte douleur, « ça serre » ou contractions ;
                gonflement du visage, des lèvres, de la langue ou de la gorge.
-    - orange : au moins un de ces critères : fièvre (aussi « corps chaud », palu, frissons),
+    - orange : au moins un de ces critères : brûlure avec cloques, fièvre (aussi « corps chaud », palu, frissons),
                vomissements ou diarrhée, saignement, femme enceinte, douleur forte, traumatisme (tombé, chute,
                fracture), gonflement sans piqûre (cause inconnue) ou après un coup ou un accident,
-               bébé de moins d'un an (d'office), enfant de 1 à 5 ans qui
+               bébé de moins d'un an (d'office, sauf vaccin ou contrôle sans symptôme), enfant de 1 à 5 ans qui
                refuse de manger ou de boire ou qui est mou ou fatigué, âge > 65 ans, durée > 7 jours,
                « je ne sais pas » à la question de danger.
                La durée ne compte pas si le patient dit aller bien ou demande un renouvellement /
@@ -111,7 +156,7 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
     if isinstance(textes, str):
         textes = [textes]
     textes = list(textes)
-    if dangers or signes_rouges(textes):
+    if dangers or signes_rouges(textes, age):
         return "rouge"
     if doute_danger:
         return "orange"
@@ -125,8 +170,11 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
         choc = present(_COUP, re.sub(r"tout a coup|d'un coup", " ", texte))
         if choc or not present(_PIQURE, tout):
             return "orange"
-    if age == 0:                      # moins d'un an : prudence, quel que soit le symptôme
+    if present(r"cloque", tout) and present(_BRULURE + r"|brul", tout):
         return "orange"
+    if age == 0:                      # moins d'un an : prudence, quel que soit le symptôme
+        visite = _VISITE.search(texte) and "pas bien" not in texte and not present(_PLAINTE_BEBE, tout)
+        return "verte" if visite else "orange"
     if age is not None and age < 5:
         if any(_REFUS_MANGER_BOIRE.search(m) for m in morceaux(tout)) or present(_ENFANT_AFFAIBLI, tout):
             return "orange"

@@ -132,13 +132,15 @@ def test_appel_ollama_options_et_un_seul_reessai(monkeypatch):
             raise RuntimeError("token repeat limit reached")
         contenu = ReponseAgent(message_au_patient="ok", fiche=FicheUrgence(), termine=False).model_dump_json()
         return SimpleNamespace(message=SimpleNamespace(content=contenu))
-    monkeypatch.setattr(cerveau.ollama, "chat", faux_chat)
+    def brancher(fonction):
+        monkeypatch.setattr(cerveau.ollama, "Client", lambda **k: SimpleNamespace(chat=fonction))
+    brancher(faux_chat)
     assert cerveau.tour_de_parole([]).message_au_patient == "ok"
     assert len(appels) == 2
     assert appels[0]["options"]["repeat_penalty"] == 1.15 and appels[0]["options"]["num_predict"] == 400
 
     appels.clear()
-    monkeypatch.setattr(cerveau.ollama, "chat", lambda **k: (appels.append(k), 1 / 0)[1])
+    brancher(lambda **k: (appels.append(k), 1 / 0)[1])
     with pytest.raises(ZeroDivisionError):
         cerveau.tour_de_parole([])
     assert len(appels) == 2                              # 1 essai + 1 réessai, pas plus
