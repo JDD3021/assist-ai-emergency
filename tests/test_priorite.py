@@ -84,3 +84,16 @@ def test_une_negation_dun_message_ne_sapplique_pas_aux_autres_messages():
     """Bug trouvé par l'évaluation (O07) : le « pas » de « je ne sais pas » annulait « très mal »."""
     assert decider_priorite(["ma voisine a très mal à la tête", "je ne sais pas", "je ne sais pas"],
                             None, None, [], False) == "orange"
+
+
+@pytest.mark.parametrize("texte", ["je me sens bien, c'est pour la tension", "je vais bien",
+                                   "je veux renouveler mon traitement", "il me faut une ordonnance",
+                                   "je vais bien, je n'ai pas mal"])
+def test_duree_ignoree_sans_vrai_symptome(texte):
+    assert p(texte, duree="depuis des mois") == "verte"
+
+
+@pytest.mark.parametrize("texte", ["je veux une ordonnance, je tousse", "je vais bien mais la toux ne passe pas",
+                                   "je ne vais pas bien, il me faut une ordonnance"])
+def test_duree_comptee_avec_un_vrai_symptome(texte):
+    assert p(texte, duree="depuis 3 semaines") == "orange"

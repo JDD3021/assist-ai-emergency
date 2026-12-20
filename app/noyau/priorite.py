@@ -16,6 +16,9 @@ _CRITERES_DU_TEXTE = {
     "traumatisme": r"\btomb(e|ee|es|er)\b|chute|gonfl|fractur|entorse|luxation",
 }
 _BIEN_PORTANT = re.compile(r"va bien|vont bien|se porte bien|en bonne sante|vaccin")
+_SANS_PLAINTE = re.compile(r"(me sens|vais|va) (tres )?bien|renouvel|ordonnance")
+_SYMPTOME = re.compile(r"\bmal\b|douleur|douloureu|\btou(x|sse)|fatigu|faible|vertige|tete qui tourne|rhume|"
+                       r"bouton|demange|gratte|plaie|saigne|\bsang\b|maigri|brul|nausee|essouffl")
 _NOMBRES = {"un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7,
             "huit": 8, "neuf": 9, "dix": 10, "des": 2, "plusieurs": 2, "quelques": 3}
 _DUREE = re.compile(r"(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|des|plusieurs|quelques)\s*"
@@ -40,6 +43,15 @@ def _duree_en_jours(duree: str | None) -> int:
     return n * _jours(m.group(2))
 
 
+def _a_un_symptome(texte: str) -> bool:
+    """Vrai si un symptôme est cité sans être nié avant (« la toux ne passe pas » compte)."""
+    for morceau in _COUPURE.split(texte):
+        m = _SYMPTOME.search(morceau)
+        if m and not _NEGATION.search(morceau[:m.start()]):
+            return True
+    return False
+
+
 def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | None,
                      dangers: Iterable[str], doute_danger: bool) -> str:
     """Renvoie "rouge", "orange" ou "verte".
@@ -50,6 +62,8 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
                vomissements ou diarrhée, femme enceinte, douleur forte, traumatisme (tombé, chute,
                gonflé, fracture), âge < 5 ans (sauf « va bien » ou vaccin), âge > 65 ans,
                durée > 7 jours, « je ne sais pas » à la question de danger.
+               La durée ne compte pas si le patient dit aller bien ou demande un renouvellement /
+               une ordonnance, sans citer de symptôme.
     - verte  : sinon.
     Les critères du texte sont ignorés quand le morceau de phrase est nié (« pas de vomissements »).
     """
@@ -70,6 +84,7 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
         return "orange"
     if age is not None and age > 65:
         return "orange"
-    if _duree_en_jours(duree) > 7:
+    sans_plainte = _SANS_PLAINTE.search(texte) and "pas bien" not in texte and not _a_un_symptome(texte)
+    if _duree_en_jours(duree) > 7 and not sans_plainte:
         return "orange"
     return "verte"
