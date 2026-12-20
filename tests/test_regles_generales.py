@@ -33,13 +33,25 @@ def test_attenuation_ne_cache_pas_un_danger(texte):
     assert detecter_dangers(texte)
 
 
-@pytest.mark.parametrize("texte", ["je ne sais pas si je suis enceinte", "pas normal ce sang, je suis enceinte"])
-def test_negation_nannule_pas_enceinte_ni_sang(texte):
-    assert p(texte) != "verte"
+def test_saignement_nie_nest_pas_un_danger():
+    texte = "non, pas de saignement abondant ni convulsions"
+    assert detecter_dangers(texte) == []
+    assert p(texte) == "verte"
+
+
+def test_enceinte_niee_pas_de_regle_grossesse():
+    assert p("je ne suis pas enceinte mais je saigne") != "rouge"
+
+
+@pytest.mark.parametrize("texte", ["un peu de sang, pas bcp, je suis enceinte",
+                                   "je suis enceinte et je n'arrête pas de saigner",
+                                   "je suis enceinte, pas normal ce sang"])
+def test_enceinte_avec_sang_rouge(texte):
+    assert p(texte) == "rouge"
 
 
 # 2. Détresse
-@pytest.mark.parametrize("texte", ["au secours", "aidez-moi svp", "venez vite", "c'est une urgence",
+@pytest.mark.parametrize("texte", ["au secours", "aidez-moi svp", "venez vite", "vite svp", "à l'aide", "c'est une urgence",
                                    "il va mourir"])
 def test_detresse_rouge(texte):
     assert p(texte) == "rouge"
@@ -48,6 +60,11 @@ def test_detresse_rouge(texte):
 @pytest.mark.parametrize("texte", ["ce n'est pas une urgence", "je vais bien, répondez vite",
                                    "vite une ordonnance svp"])
 def test_detresse_ecartee(texte):
+    assert p(texte) == "verte"
+
+
+@pytest.mark.parametrize("texte", ["je me fatigue vite", "je marche à l'aide d'un bâton"])
+def test_vite_seul_nest_pas_une_detresse(texte):
     assert p(texte) == "verte"
 
 
@@ -91,6 +108,11 @@ def test_fievre_en_mots_courants(texte):
 
 
 # 5. Enfant de moins de 5 ans
+@pytest.mark.parametrize("texte", ["il tousse", "il joue bien", "je voudrais le faire vacciner"])
+def test_moins_dun_an_orange_doffice(texte):
+    assert p(texte, age=0) == "orange"
+
+
 @pytest.mark.parametrize("texte", ["il tousse mais il joue bien", "rhume, il mange bien", "elle tousse, elle va bien"])
 def test_enfant_qui_va_bien_reste_vert(texte):
     assert p(texte, age=2) == "verte"
@@ -103,8 +125,16 @@ def test_enfant_avec_signe_orange(texte):
 
 
 # 6. Gonflement
+@pytest.mark.parametrize("texte", ["ma jambe est gonflée depuis hier", "mon pied a enflé",
+                                   "pas de piqûre mais ma main est gonflée",
+                                   "ma cheville est gonflée et ça pique"])
+def test_gonflement_sans_cause_connue_orange(texte):
+    assert p(texte) == "orange"
+
+
 @pytest.mark.parametrize("texte", ["une abeille m'a piqué la main, elle est gonflée",
-                                   "piqûre de moustique, ça gonfle un peu"])
+                                   "piqûre de moustique, ça gonfle un peu",
+                                   "un insecte m'a piqué, mon bras a enflé"])
 def test_piqure_locale_verte(texte):
     assert p(texte) == "verte"
 

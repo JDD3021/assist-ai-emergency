@@ -25,14 +25,16 @@ _ENFANT_AFFAIBLI = r"\bmou\b|\bmolle\b|fatigu"
 _SAIGNEMENT = r"\bsang\b|saign"
 _PRISE_DE_SANG = re.compile(r"(prise|analyse|test|examen) de sang")
 _DOULEUR_GROSSESSE = _DOULEUR_FORTE + r"|\b(ca|sa) (me )?serre|contraction"
-# Gonflement : traumatisme après un coup ou un accident ; allergie grave au visage ou à la gorge.
+# Gonflement : orange sauf après une piqûre ; allergie grave au visage ou à la gorge.
 _GONFLEMENT = r"gonfl|enfle"
+_PIQURE = (r"piqure|guepe|abeille|moustique|insecte|\b(m'a|l'a|ete|a|ai|as) piqu|\bpiquee? (par|au|a la)\b")
 _COUP = r"\bcoups?\b|accident"
 _VISAGE_GORGE = r"(visage|figure|levres?|gorge|langue)"
 _GONFLEMENT_VISAGE = (rf"\b{_VISAGE_GORGE}\b(\W+\w+){{0,4}}?\W+(gonfl|enfle)|"
                       rf"(gonfl|enfle)\w*(\W+\w+){{0,4}}?\W+{_VISAGE_GORGE}\b")
 # Détresse : alerte immédiate, sauf si le message permet d'écarter le danger.
-_DETRESSE = r"au secours|aide[zr][ -]moi|\bvite\b|\burgences?\b|\b(il|elle) va mourir"
+_DETRESSE = (r"au secours|aide[zr][ -]moi|\ba l'aide\b(?! d)|\burgences?\b|\b(il|elle) va mourir|"
+             r"\bvene[zs] vite\b|\bvite (svp|s'il (vous|te) plait)")
 _DANGER_ECARTE = re.compile(r"(vais|va|me sens) (tres )?bien|joue bien|pas grave|rien de grave|pas urgent|"
                             r"renouvel|ordonnance|vaccin|rendez[ -]vous")
 _SANS_PLAINTE = re.compile(r"(me sens|vais|va) (tres )?bien|renouvel|ordonnance")
@@ -92,12 +94,13 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
 
     RÈGLES INDICATIVES, À VALIDER PAR UN SOIGNANT.
     - rouge  : un signe de danger (trouvé par mots-clés ou par un « oui ») ; un appel à l'aide
-               (« au secours », « vite », « il va mourir »...) sans rien qui écarte le danger ;
+               (« au secours », « venez vite », « il va mourir »...) sans rien qui écarte le danger ;
                grossesse avec saignement, même léger, forte douleur, « ça serre » ou contractions ;
                gonflement du visage, des lèvres, de la langue ou de la gorge.
     - orange : au moins un de ces critères : fièvre (aussi « corps chaud », palu, frissons),
                vomissements ou diarrhée, femme enceinte, douleur forte, traumatisme (tombé, chute,
-               fracture, ou gonflement après un coup ou un accident), enfant de moins de 5 ans qui
+               fracture), gonflement sans piqûre (cause inconnue) ou après un coup ou un accident,
+               bébé de moins d'un an (d'office), enfant de 1 à 5 ans qui
                refuse de manger ou de boire ou qui est mou ou fatigué, âge > 65 ans, durée > 7 jours,
                « je ne sais pas » à la question de danger.
                La durée ne compte pas si le patient dit aller bien ou demande un renouvellement /
@@ -116,7 +119,11 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
     texte = normaliser(tout)
     if any(present(motif, tout) for motif in _CRITERES_DU_TEXTE.values()):
         return "orange"
-    if present(_GONFLEMENT, tout) and present(_COUP, re.sub(r"tout a coup|d'un coup", " ", texte)):
+    if present(_GONFLEMENT, tout):
+        choc = present(_COUP, re.sub(r"tout a coup|d'un coup", " ", texte))
+        if choc or not present(_PIQURE, tout):
+            return "orange"
+    if age == 0:                      # moins d'un an : prudence, quel que soit le symptôme
         return "orange"
     if age is not None and age < 5:
         if any(_REFUS_MANGER_BOIRE.search(m) for m in morceaux(tout)) or present(_ENFANT_AFFAIBLI, tout):
