@@ -4,52 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tableau de bord – Centre de santé</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  :root { --rouge: #d92d20; --orange: #e98a15; --vert: #1f9d55; --fond: #f4f6f8; --texte: #1d2433; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: var(--fond); color: var(--texte); }
-  header { background: #12324a; color: #fff; padding: 14px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  select { padding: 6px 8px; border-radius: 6px; border: 0; font-size: 14px; }
-  .compteurs { display: flex; gap: 12px; padding: 16px 24px 0; flex-wrap: wrap; }
-  .compteur { background: #fff; border-radius: 10px; padding: 10px 16px; min-width: 140px; box-shadow: 0 1px 2px #0001; }
-  .compteur b { display: block; font-size: 24px; }
-  main { padding: 16px 24px; display: grid; gap: 12px; }
-  .fiche { background: #fff; border-radius: 10px; padding: 14px 16px; border-left: 6px solid var(--vert);
-           box-shadow: 0 1px 2px #0001; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  select { min-height: 40px; padding: 6px 12px; border-radius: 999px; border: 2px solid var(--panda-clair); background: #fff; color: var(--chocolat); font: 700 14px var(--police-texte); max-width: 100%; }
+  .compteurs { display: grid; grid-template-columns: repeat(4, minmax(0, 220px)); gap: 12px; padding: 16px 24px 0; }
+  .compteur { padding: 12px 16px; font-weight: 700; font-size: 14px; }
+  .compteur b { display: block; font: 800 30px var(--police-titre); }
+  .compteur.urgences { background: var(--rouge-pale); border: 2px solid var(--rouge); color: var(--rouge-fonce); }
+  .compteur.transports { border: 2px solid var(--transport); color: var(--transport); }
+  .onglets { display: flex; gap: 8px; padding: 16px 24px 0; flex-wrap: wrap; }
+  .onglets button[aria-selected="true"] { background: var(--chocolat); border-color: var(--chocolat); color: var(--creme); }
+  .onglets b { background: var(--creme); color: var(--chocolat); border-radius: 999px; padding: 0 9px; }
+  main { padding: 16px 24px 32px; display: grid; gap: 16px; }
+  .fiche { padding: 16px 18px; border: 2px solid #F3DCC8; border-left: 10px solid var(--vert); display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+  .fiche.orange { border-left-color: var(--ambre); }
+  .fiche.transport { border: 3px solid var(--transport); border-left-width: 10px; }
+  .fiche.terminee { background: #FBF7F3; box-shadow: none; border-color: #EFE4DA; border-left-color: #D9C8BA; color: #75594E; }
+  .fiche.terminee .details, .fiche.terminee .danger { color: #75594E; }
+  .fiche.terminee .badge { background: #fff; color: #75594E; border: 1px solid #D9C8BA; }
+  .fiche.terminee .note { background: #F3EDE8; color: #75594E; }
+  /* les cartes rouges restent les plus visibles */
   .fiche.rouge { border-left-color: var(--rouge); }
-  .fiche.orange { border-left-color: var(--orange); }
-  .fiche.rouge.nouveau { animation: clignote 1.2s infinite; }
-  @keyframes clignote { 50% { background: #fdecea; } }
-  .fiche.traitee { opacity: .55; }
-  .titre { font-weight: 600; font-size: 16px; }
-  .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; color: #fff; font-size: 12px; margin-right: 6px; }
-  .badge.rouge { background: var(--rouge); } .badge.orange { background: var(--orange); } .badge.verte { background: var(--vert); }
-  .details { font-size: 14px; color: #475467; line-height: 1.5; }
-  .danger { color: var(--rouge); font-weight: 600; }
-  .actions { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-  button, a.btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #d0d5dd; background: #fff; cursor: pointer;
-                  font-size: 14px; text-decoration: none; color: inherit; text-align: center; }
-  button.principal { background: #12324a; color: #fff; border-color: #12324a; }
-  .badge.transport { background: #7a1fa2; font-size: 14px; }
-  .fiche.transport { border: 3px solid #7a1fa2; border-left-width: 10px; }
-  .note { background: #f2f4f7; border-radius: 6px; padding: 2px 8px; margin: 2px 0; }
-  .vide { color: #667085; text-align: center; padding: 40px; }
-  #son { font-size: 13px; }
+  .fiche.rouge.nouveau { border: 4px solid var(--rouge); border-left-width: 14px; background: #FFF0F0; box-shadow: 0 8px 26px rgba(229, 72, 77, .35); animation: clignote 1.2s infinite; }
+  @keyframes clignote { 50% { background: #FFD3D5; } }
+  .titre { font: 800 17px var(--police-titre); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; margin-right: 6px; vertical-align: 2px; }
+  .badge.rouge { background: var(--rouge-fonce); color: #fff; }
+  .badge.orange { background: var(--ambre); color: var(--chocolat); }
+  .badge.verte { background: var(--vert); color: #2B160F; }
+  .badge.transport { background: var(--transport); color: #fff; font-size: 14px; padding: 4px 14px; margin-bottom: 6px; }
+  .details { font-size: 14px; color: var(--chocolat-doux); line-height: 1.7; overflow-wrap: anywhere; }
+  .danger { color: var(--rouge-fonce); font-weight: 800; }
+  .note { background: var(--matcha-pale); color: var(--chocolat); border-radius: 12px; padding: 4px 10px; margin: 4px 0; }
+  .texte-patient { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .texte-patient.ouvert { display: block; }
+  button.voir-plus { display: block; min-height: 24px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--panda-fonce); font-size: 13px; text-decoration: underline; }
+  button.voir-plus:hover { background: none; }
+  button.voir-plus::after { display: none; }
+  button.voir-plus[hidden] { display: none; }
+  .fiche.terminee button.voir-plus { color: #75594E; }
+  .actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+  .vide { text-align: center; padding: 40px 16px; font: 700 18px var(--police-titre); color: var(--chocolat-doux); }
+  .vide img { display: block; width: 160px; height: 160px; margin: 0 auto 12px; }
+  #alerte-panda { position: fixed; right: 16px; bottom: 16px; z-index: 10; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; }
+  #alerte-panda img { width: 88px; height: 88px; }
+  #alerte-panda span { background: #fff; border: 3px solid var(--rouge); color: var(--rouge-fonce); font-weight: 800; border-radius: 20px 20px 4px 20px; padding: 10px 16px; box-shadow: var(--ombre); margin-bottom: 40px; }
+  #bravo { position: fixed; inset: 0; z-index: 11; display: grid; place-items: center; pointer-events: none; }
+  #bravo div { text-align: center; padding: 20px 32px; font: 800 20px var(--police-titre); animation: pop .5s ease-out; }
+  #bravo img { display: block; width: 130px; height: 130px; margin: 0 auto 8px; }
+  #alerte-panda[hidden], #bravo[hidden] { display: none; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+  @media (max-width: 600px) {
+    .entete-marque { padding: 10px 14px; }
+    .compteurs { grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 12px 14px 0; }
+    .compteur { padding: 8px; font-size: 12px; }
+    .onglets { padding: 12px 14px 0; gap: 6px; }
+    .onglets button { flex: 1 1 auto; padding: 8px 10px; }
+    main { padding: 14px; }
+    .fiche { grid-template-columns: 1fr; padding: 14px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; }
+    .actions .principal { order: -1; grid-column: 1 / -1; }
+    .actions > :only-child { grid-column: 1 / -1; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1>🏥 Tableau de bord des soignants</h1>
+<header class="entete-marque">
+  <img src="/static/mascotte/panda-ordi.png" alt="">
+  <div class="titre-bloc"><h1>Assistant santé</h1><span class="sous-titre">Tableau de bord des soignants</span></div>
   <label>Centre : <select id="centre"><option value="">Tous les centres</option></select></label>
-  <button id="son">🔔 Activer le son des urgences</button>
+  <button id="son"><span data-ic="bell"></span><span id="son-texte">Activer le son des urgences</span></button>
 </header>
 <div class="compteurs">
-  <div class="compteur">🔴 Urgences à traiter<b id="nRouge">0</b></div>
-  <div class="compteur">🆕 Nouvelles fiches<b id="nNouveau">0</b></div>
-  <div class="compteur">📅 Rendez-vous demain<b id="nRdv">0</b></div>
+  <div class="compteur carte-douce urgences"><span data-ic="siren"></span> Urgences à traiter<b id="nRouge">0</b></div>
+  <div class="compteur carte-douce"><span data-ic="file-plus"></span> Nouvelles fiches<b id="nNouveau">0</b></div>
+  <div class="compteur carte-douce"><span data-ic="calendar"></span> Rendez-vous demain<b id="nRdv">0</b></div>
+  <div class="compteur carte-douce transports"><span data-ic="ambulance"></span> Besoin de transport<b id="nTransport">0</b></div>
+</div>
+<div class="onglets" role="tablist" aria-label="Fiches par statut">
+  <button role="tab" aria-selected="true" data-statut="nouveau">À traiter <b>0</b></button>
+  <button role="tab" aria-selected="false" data-statut="pris en charge">En cours <b>0</b></button>
+  <button role="tab" aria-selected="false" data-statut="terminé">Terminés <b>0</b></button>
 </div>
 <main id="liste"><div class="vide">Chargement…</div></main>
+<div id="alerte-panda" role="status" hidden>
+  <span>Nouvelle alerte rouge !</span><img class="panda" src="/static/mascotte/panda-surpris.png" alt="">
+</div>
+<div id="bravo" role="status" hidden><div class="carte-douce"><img class="panda" src="/static/mascotte/panda-trophee.png" alt="">Fiche terminée, bravo !</div></div>
+<script src="/static/icones.js"></script>
 <script>
 const liste = document.getElementById("liste");
 const choixCentre = document.getElementById("centre");
@@ -58,7 +102,7 @@ let sonActif = false, rougesConnus = null, contexteAudio = null;
 // Le navigateur interdit le son tant que l'utilisateur n'a pas cliqué une fois sur la page.
 document.getElementById("son").onclick = (e) => {
   sonActif = true; contexteAudio = new AudioContext();
-  e.target.textContent = "🔔 Son activé"; bip();
+  document.getElementById("son-texte").textContent = "Son activé"; bip();
 };
 function bip() {
   if (!sonActif) return;
@@ -68,11 +112,40 @@ function bip() {
   o.start(); o.stop(contexteAudio.currentTime + 0.4);
 }
 
+function montrer(id, duree) {
+  const e = document.getElementById(id);
+  e.hidden = false; clearTimeout(e.minuteur); e.minuteur = setTimeout(() => e.hidden = true, duree);
+}
+
+// Onglet affiché et notes dépliées : conservés malgré le rafraîchissement toutes les 3 secondes.
+let ongletActif = "nouveau";
+const deplies = new Set();
+const onglets = document.querySelectorAll(".onglets button");
+onglets.forEach(b => b.onclick = () => {
+  ongletActif = b.dataset.statut;
+  onglets.forEach(o => o.setAttribute("aria-selected", o === b));
+  charger();
+});
+// Texte du patient limité à 2 lignes, avec « Voir plus » (le bouton reste caché si tout tient).
+function depliable(cle, contenu) {
+  const ouvert = deplies.has(cle);
+  return `<div class="texte-patient ${ouvert ? "ouvert" : ""}">${contenu}</div><button type="button" class="voir-plus" data-cle="${cle}" hidden>${ouvert ? "Voir moins" : "Voir plus"}</button>`;
+}
+liste.addEventListener("click", (e) => {
+  const bouton = e.target.closest(".voir-plus");
+  if (!bouton) return;
+  const cle = bouton.dataset.cle, ouvert = !deplies.has(cle);
+  ouvert ? deplies.add(cle) : deplies.delete(cle);
+  bouton.previousElementSibling.classList.toggle("ouvert", ouvert);
+  bouton.textContent = ouvert ? "Voir moins" : "Voir plus";
+});
+
 function texte(s) { const d = document.createElement("div"); d.textContent = s ?? ""; return d.innerHTML; }
 function dateCourte(iso) { return iso ? new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""; }
 
 async function changerStatut(id, statut) {
   await fetch(`/api/fiches/${id}/statut`, { method: "POST", body: new URLSearchParams({ statut }) });
+  if (statut === "terminé") montrer("bravo", 1800);
   charger();
 }
 
@@ -83,6 +156,7 @@ async function charger() {
   // Nouvelle urgence depuis le dernier chargement ? -> bip
   const rouges = new Set(fiches.filter(f => (f.priorite === "rouge" || f.besoin_transport) && f.statut === "nouveau").map(f => f.id));
   if (rougesConnus && [...rouges].some(id => !rougesConnus.has(id))) bip();
+  if (rougesConnus && fiches.some(f => f.priorite === "rouge" && rouges.has(f.id) && !rougesConnus.has(f.id))) montrer("alerte-panda", 6000);
   rougesConnus = rouges;
 
   document.getElementById("nRouge").textContent = fiches.filter(f => f.priorite === "rouge" && f.statut === "nouveau").length;
@@ -90,31 +164,44 @@ async function charger() {
   const demain = new Date(); demain.setDate(demain.getDate() + 1);
   document.getElementById("nRdv").textContent = fiches.filter(f => f.rendez_vous && new Date(f.rendez_vous).toDateString() === demain.toDateString()).length;
 
-  if (!fiches.length) { liste.innerHTML = '<div class="vide">Aucune fiche pour le moment.</div>'; return; }
-  liste.innerHTML = fiches.map(f => `
-    <div class="fiche ${f.priorite} ${f.statut === "nouveau" ? "nouveau" : "traitee"} ${f.besoin_transport ? "transport" : ""}">
+  document.getElementById("nTransport").textContent = fiches.filter(f => f.besoin_transport && f.statut !== "terminé").length;
+  onglets.forEach(b => b.querySelector("b").textContent = fiches.filter(f => f.statut === b.dataset.statut).length);
+  const visibles = fiches.filter(f => f.statut === ongletActif);
+
+  if (!visibles.length && ongletActif !== "nouveau" && fiches.length) {
+    liste.innerHTML = `<div class="vide">${ongletActif === "terminé" ? "Aucune fiche terminée" : "Aucune fiche en cours"}</div>`;
+    return;
+  }
+  if (!visibles.length) { liste.innerHTML = `<div class="vide">${mascotte("panda-lunettes")}Tout est calme pour l'instant</div>`; return; }
+  liste.innerHTML = visibles.map(f => `
+    <div class="fiche carte-douce ${f.priorite} ${f.statut === "nouveau" ? "nouveau" : "traitee"} ${f.statut === "terminé" ? "terminee" : ""} ${f.besoin_transport ? "transport" : ""}">
       <div>
-        ${f.besoin_transport ? '<div><span class="badge transport">🚨 BESOIN DE TRANSPORT</span></div>' : ""}
+        ${f.besoin_transport ? `<div><span class="badge transport">${icone("ambulance")} BESOIN DE TRANSPORT</span></div>` : ""}
         <div class="titre"><span class="badge ${f.priorite}">${f.priorite.toUpperCase()}</span>
           #${f.id} · ${texte(f.nom || "Nom inconnu")}${f.age ? ", " + f.age + " ans" : ""}</div>
         <div class="details">
-          ${f.signes_de_danger.length ? `<div class="danger">⚠️ ${texte(f.signes_de_danger.join(", "))}</div>` : ""}
-          ${f.raison_modele ? `<div>🤖 Avis du modèle, ${texte(f.raison_modele)}</div>` : ""}
-          🩺 ${texte(f.symptomes.join(", ") || "—")}${f.duree_lisible ? " · " + texte(f.duree_lisible) : ""}<br>
-          📍 ${texte(f.quartier || "quartier inconnu")} → ${texte(f.centre || "—")}<br>
-          ${f.lien_carte ? `🗺️ ${texte(f.lieu || "position envoyée")} · <a href="${encodeURI(f.lien_carte)}" target="_blank" rel="noopener">Voir sur la carte</a><br>` : ""}
-          ${f.notes.map(n => `<div class="note">📝 Note du patient : ${texte(n)}</div>`).join("")}
-          ${f.rendez_vous ? "📅 RDV " + dateCourte(f.rendez_vous) + "<br>" : ""}
-          📱 ${texte(f.numero_lisible || f.telephone)} (${texte(f.canal)}) · reçu ${dateCourte(f.recu_le)} · <i>${texte(f.statut)}</i>
+          ${f.signes_de_danger.length ? `<div class="danger">${icone("alert")} ${texte(f.signes_de_danger.join(", "))}</div>` : ""}
+          ${f.raison_modele ? `<div>${icone("sparkles")} Avis du modèle, ${texte(f.raison_modele)}</div>` : ""}
+          ${depliable(`${f.id}-symptomes`, icone("stethoscope") + " " + texte(f.symptomes.join(", ") || "—"))}
+          ${f.duree_lisible ? `<div>${icone("clock")} ${texte(f.duree_lisible)}</div>` : ""}
+          ${icone("map-pin")} ${texte(f.quartier || "quartier inconnu")} ${icone("arrow-right")} ${texte(f.centre || "—")}<br>
+          ${f.lien_carte ? `${icone("map")} ${texte(f.lieu || "position envoyée")} · <a href="${encodeURI(f.lien_carte)}" target="_blank" rel="noopener">Voir sur la carte</a><br>` : ""}
+          ${f.notes.map((n, i) => `<div class="note">${depliable(`${f.id}-${i}`, icone("note") + " Note du patient : " + texte(n))}</div>`).join("")}
+          ${f.rendez_vous ? icone("calendar") + " RDV " + dateCourte(f.rendez_vous) + "<br>" : ""}
+          ${icone("smartphone")} ${texte(f.numero_lisible || f.telephone)} (${texte(f.canal)}) · reçu ${dateCourte(f.recu_le)} · <i>${texte(f.statut)}</i>
         </div>
       </div>
       <div class="actions">
-        ${f.numero_appel ? `<a class="btn" href="tel:${texte(f.numero_appel)}">📞 Rappeler</a>`
-          : `<span class="details">📵 Pas de numéro à appeler</span>`}
-        ${f.statut === "nouveau" ? `<button class="principal" onclick="changerStatut(${f.id}, 'pris en charge')">✅ Pris en charge</button>` : ""}
-        ${f.statut !== "terminé" ? `<button onclick="changerStatut(${f.id}, 'terminé')">Terminé</button>` : ""}
+        ${f.numero_appel ? `<a class="bouton" href="tel:${texte(f.numero_appel)}">${icone("phone")} Rappeler</a>`
+          : `<span class="details">${icone("phone-off")} Pas de numéro à appeler</span>`}
+        ${f.statut === "nouveau" ? `<button class="principal" onclick="changerStatut(${f.id}, 'pris en charge')">${icone("check")} Pris en charge</button>` : ""}
+        ${f.statut !== "terminé" ? `<button onclick="changerStatut(${f.id}, 'terminé')">${icone("check-check")} Terminé</button>` : ""}
       </div>
     </div>`).join("");
+  // « Voir plus » seulement quand la note dépasse 2 lignes
+  liste.querySelectorAll(".texte-patient").forEach(t => {
+    t.nextElementSibling.hidden = !t.classList.contains("ouvert") && t.scrollHeight <= t.clientHeight + 1;
+  });
 }
 
 (async () => {

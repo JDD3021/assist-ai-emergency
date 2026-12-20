@@ -2,31 +2,45 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulateur d'appel – Assistant santé</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  body { font-family: system-ui, sans-serif; background: #eef1f4; display: flex; justify-content: center; padding: 24px; }
-  .tel { width: 340px; background: #fff; border: 10px solid #222; border-radius: 28px; padding: 16px; }
-  h1 { font-size: 17px; margin: 0 0 4px; }
-  .aide { font-size: 13px; color: #555; margin: 0 0 12px; }
-  #journal { height: 340px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 6px; }
-  .ia { background: #e6e8eb; padding: 8px 10px; border-radius: 12px; align-self: flex-start; max-width: 85%; }
-  .moi { background: #2f7cf6; color: #fff; padding: 8px 10px; border-radius: 12px; align-self: flex-end; max-width: 85%; }
-  .info { color: #888; font-size: 12px; }
-  button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font-size: 15px; margin-top: 8px; cursor: pointer; }
-  #appeler { background: #1faa59; color: #fff; }
-  #fini { background: #2f7cf6; color: #fff; display: none; }
-  #raccrocher { background: #e5484d; color: #fff; display: none; }
+  .contenu { display: flex; justify-content: center; padding: 20px 12px; }
+  .tel { width: 360px; max-width: 100%; background: #fff; border: 8px solid var(--chocolat); border-radius: 36px; padding: 16px; box-shadow: var(--ombre); }
+  .aide { font-size: 13px; font-weight: 600; margin: 0 0 12px; }
+  #journal { height: 340px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+  #journal > * { flex: none; }
+  .ia, .moi { padding: 9px 13px; border-radius: 20px; max-width: 85%; line-height: 1.4; }
+  .ia { background: #fff; border: 2px solid #F3DCC8; align-self: flex-start; border-bottom-left-radius: 6px; }
+  .moi { background: var(--panda-clair); align-self: flex-end; border-bottom-right-radius: 6px; }
+  .info { color: var(--chocolat-doux); font-size: 12px; }
+  .fin-panda { align-self: center; text-align: center; background: var(--matcha-pale); border: 2px solid var(--matcha); border-radius: 20px; padding: 10px 24px; font: 800 15px var(--police-titre); }
+  .fin-panda img { display: block; width: 84px; height: 84px; object-fit: contain; margin: 0 auto 4px; }
+  .tel button { width: 100%; min-height: 46px; font-size: 15px; margin-top: 8px; }
+  #appeler { background: var(--matcha); border-color: #5C9E4C; }
+  #appeler:hover { background-image: linear-gradient(160deg, #B5DEA9, var(--matcha)); }
+  #fini { display: none; }
+  #raccrocher { background: #B4232A; border-color: #B4232A; color: #fff; display: none; }
 </style>
 </head>
 <body>
+<header class="entete-marque">
+  <img src="/static/mascotte/panda-ordi.png" alt="">
+  <div class="titre-bloc"><h1>Assistant santé</h1><span class="sous-titre">Simulateur d'appel</span></div>
+</header>
+<div class="contenu">
 <div class="tel">
-  <h1>📞 Simulateur d'appel</h1>
   <p class="aide">Imite Africa's Talking : l'IA parle (voix du navigateur), tu réponds au micro, puis « J'ai fini (#) ».</p>
   <div id="journal"></div>
-  <button id="appeler">Appeler le service santé</button>
-  <button id="fini">J'ai fini de parler (#)</button>
-  <button id="raccrocher">Raccrocher</button>
+  <button id="appeler"><span data-ic="phone"></span> Appeler le service santé</button>
+  <button id="fini" class="principal"><span data-ic="check"></span> J'ai fini de parler (#)</button>
+  <button id="raccrocher"><span data-ic="phone-off"></span> Raccrocher</button>
 </div>
+</div>
+<script src="/static/icones.js"></script>
 <script>
 const NUMERO = "+22890000099";          // numéro FICTIF de l'appelant
 const SESSION = "sim-" + Date.now();
@@ -53,7 +67,12 @@ async function executerXml(texteXml) {
   const record = doc.getElementsByTagName("Record").length > 0;
   for (const p of phrases) { ligne(p, "ia"); await parler(p); }
   if (record) { await demarrerEnregistrement(); }
-  else { ligne("— l'IA a raccroché —", "info"); fin(); }
+  else {
+    ligne("— l'IA a raccroché —", "info"); fin();
+    ligne("", "fin-panda");
+    journal.lastChild.innerHTML = mascotte("panda-coeur") + "Prenez soin de vous";
+    journal.scrollTop = journal.scrollHeight;
+  }
 }
 
 function parler(texte) {
@@ -69,7 +88,7 @@ async function demarrerEnregistrement() {
   enregistreur.ondataavailable = (e) => morceaux.push(e.data);
   enregistreur.onstop = envoyerEnregistrement;
   enregistreur.start();
-  ligne("🎙️ bip ! parle maintenant…", "info");
+  ligne("bip ! parle maintenant…", "info");
   bFini.style.display = "block";
 }
 

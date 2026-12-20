@@ -33,6 +33,7 @@ WEB = Path(__file__).resolve().parent / "web"
 
 app = FastAPI(title="Assistant santé par SMS et appel")
 app.include_router(routes_voix)
+app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
 app.include_router(sms_africastalking.creer_routes(lambda t, x, e: traiter_sms(t, x, e)))
 app.include_router(sms_android.creer_routes(lambda t, x: traiter_sms(t, x, sms_android.envoyer_sms)))
 app.include_router(telegram_bot.creer_routes(lambda i, t, e: traiter_sms(i, t, e)))

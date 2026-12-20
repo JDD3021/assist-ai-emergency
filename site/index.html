@@ -5,12 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assistant de triage santé — WhatsApp, voix et SMS, Lomé (Togo)</title>
 <meta name="description" content="Un assistant qui oriente les patients de Lomé vers le bon centre de santé, par WhatsApp, appel vocal ou SMS.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="static/theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <header class="haut">
   <div class="conteneur">
+    <div class="marque"><img src="static/mascotte/panda-ordi.png" alt="">Assistant santé</div>
     <h1>Un premier contact santé, depuis le téléphone que tout le monde a déjà</h1>
     <p>Par WhatsApp, par la voix ou par SMS, notre assistant écoute le patient, repère les urgences et l'oriente vers le bon centre de santé à Lomé. Il ne pose jamais de diagnostic.</p>
   </div>
@@ -29,7 +33,7 @@
 <main class="conteneur">
 
 <section id="probleme">
-  <h2>Le problème : l'accès aux soins</h2>
+  <h2><span data-ic="map-pin"></span>Le problème : l'accès aux soins</h2>
   <p>Au Togo, les soignants sont peu nombreux et une grande partie de la population vit loin des centres de santé. En revanche, le téléphone mobile est largement répandu : c'est le point d'entrée le plus réaliste.</p>
 
   <div class="chiffres">
@@ -68,24 +72,24 @@
 </section>
 
 <section id="fonctionnement">
-  <h2>Comment ça marche</h2>
+  <h2><span data-ic="message"></span>Comment ça marche</h2>
   <ol class="etapes">
-    <li><h3>Le patient parle</h3><p>Il envoie une note vocale sur WhatsApp, appelle, ou écrit un SMS.</p></li>
-    <li><h3>L'IA remplit la fiche</h3><p>Nom, âge, symptômes, depuis quand, quartier : elle pose des questions courtes, une à la fois.</p></li>
-    <li><h3>Les règles décident</h3><p>Des règles écrites en code détectent les signes de danger et fixent le niveau d'urgence.</p></li>
-    <li><h3>Le centre est alerté</h3><p>Le patient reçoit le centre le plus proche ; le centre reçoit la fiche et un rendez-vous est proposé.</p></li>
+    <li><h3><span data-ic="mic"></span> Le patient parle</h3><p>Il envoie une note vocale sur WhatsApp, appelle, ou écrit un SMS.</p></li>
+    <li><h3><span data-ic="sparkles"></span> L'IA remplit la fiche</h3><p>Nom, âge, symptômes, depuis quand, quartier : elle pose des questions courtes, une à la fois.</p></li>
+    <li><h3><span data-ic="shield"></span> Les règles décident</h3><p>Des règles écrites en code détectent les signes de danger et fixent le niveau d'urgence.</p></li>
+    <li><h3><span data-ic="bell"></span> Le centre est alerté</h3><p>Le patient reçoit le centre le plus proche ; le centre reçoit la fiche et un rendez-vous est proposé.</p></li>
   </ol>
   <p class="note">En cas de signe de danger, l'alerte est immédiate : le patient est invité à appeler le numéro d'urgence.</p>
 </section>
 
 <section id="securite">
-  <h2>Pourquoi c'est sûr</h2>
+  <h2><span data-ic="shield"></span>Pourquoi c'est sûr</h2>
   <p class="regle"><strong>Le modèle extrait, le code décide.</strong></p>
   <div class="cartes">
-    <div class="carte"><h3>L'IA ne décide pas</h3><p>Elle comprend ce que dit le patient et remplit la fiche. Le niveau d'urgence, les messages d'alerte et l'orientation viennent de règles écrites et vérifiables.</p></div>
-    <div class="carte"><h3>Les dangers passent d'abord</h3><p>Les signes de danger (difficulté à respirer, douleur à la poitrine, convulsions…) sont détectés par le code, y compris dans des phrases avec négation.</p></div>
-    <div class="carte"><h3>Jamais de diagnostic</h3><p>L'assistant ne prescrit aucun médicament et ne donne aucun diagnostic.</p></div>
-    <div class="carte"><h3>Tests automatisés</h3><p>Les règles de danger et d'orientation sont couvertes par des tests automatiques à chaque modification.</p></div>
+    <div class="carte"><h3><span data-ic="sparkles"></span> L'IA ne décide pas</h3><p>Elle comprend ce que dit le patient et remplit la fiche. Le niveau d'urgence, les messages d'alerte et l'orientation viennent de règles écrites et vérifiables.</p></div>
+    <div class="carte"><h3><span data-ic="alert"></span> Les dangers passent d'abord</h3><p>Les signes de danger (difficulté à respirer, douleur à la poitrine, convulsions…) sont détectés par le code, y compris dans des phrases avec négation.</p></div>
+    <div class="carte"><h3><span data-ic="stethoscope"></span> Jamais de diagnostic</h3><p>L'assistant ne prescrit aucun médicament et ne donne aucun diagnostic.</p></div>
+    <div class="carte"><h3><span data-ic="check-check"></span> Tests automatisés</h3><p>Les règles de danger et d'orientation sont couvertes par des tests automatiques à chaque modification.</p></div>
   </div>
   <h3 style="margin-top:28px">Évaluation sur cas fictifs</h3>
   <div class="cartes">
@@ -97,16 +101,16 @@
 </section>
 
 <section id="local">
-  <h2>Ce qui est local</h2>
+  <h2><span data-ic="heart"></span>Ce qui est local</h2>
   <div class="cartes">
-    <div class="carte"><h3>Une IA sur un PC</h3><p>Le modèle de langage et la reconnaissance vocale tournent sur un ordinateur ordinaire, sans dépendre d'un grand service étranger.</p></div>
-    <div class="carte"><h3>Des données qui restent au Togo</h3><p>Les fiches sont enregistrées sur le serveur local du projet, pas sur un cloud étranger.</p></div>
-    <div class="carte"><h3>Éwé et mina en préparation</h3><p>Aujourd'hui l'assistant fonctionne en français. L'éwé et le mina sont en préparation : le moteur de transcription est conçu pour être remplacé par un moteur qui comprend ces langues.</p></div>
+    <div class="carte"><h3><span data-ic="smartphone"></span> Une IA sur un PC</h3><p>Le modèle de langage et la reconnaissance vocale tournent sur un ordinateur ordinaire, sans dépendre d'un grand service étranger.</p></div>
+    <div class="carte"><h3><span data-ic="map"></span> Des données qui restent au Togo</h3><p>Les fiches sont enregistrées sur le serveur local du projet, pas sur un cloud étranger.</p></div>
+    <div class="carte"><h3><span data-ic="message"></span> Éwé et mina en préparation</h3><p>Aujourd'hui l'assistant fonctionne en français. L'éwé et le mina sont en préparation : le moteur de transcription est conçu pour être remplacé par un moteur qui comprend ces langues.</p></div>
   </div>
 </section>
 
 <section id="equipe">
-  <h2>L'équipe et un contact</h2>
+  <h2><span data-ic="users"></span>L'équipe et un contact</h2>
   <div class="cartes">
     <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Noms, rôles et structures de l'équipe</p></div>
     <div class="carte vide"><p class="a-completer">[À COMPLÉTER] Adresse e-mail de contact</p></div>
@@ -122,5 +126,6 @@
   </div>
 </footer>
 
+<script src="static/icones.js"></script>
 </body>
 </html>

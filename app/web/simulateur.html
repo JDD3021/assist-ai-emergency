@@ -2,43 +2,57 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Simulateur SMS – Assistant santé</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/static/theme.css">
 <style>
-  body { font-family: system-ui, sans-serif; background: #eef1f4; margin: 0; padding: 24px; }
-  h1 { font-size: 18px; margin: 0 0 4px; }
-  p.aide { color: #555; margin: 0 0 20px; font-size: 14px; }
-  .telephones { display: flex; gap: 24px; flex-wrap: wrap; }
-  .tel { width: 320px; height: 560px; background: #fff; border: 10px solid #222; border-radius: 28px;
-         display: flex; flex-direction: column; overflow: hidden; }
-  .entete { background: #222; color: #fff; padding: 8px 12px; font-size: 13px; }
-  .fil { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
-  .bulle { max-width: 80%; padding: 8px 10px; border-radius: 14px; font-size: 14px; line-height: 1.35; }
-  .moi { align-self: flex-end; background: #2f7cf6; color: #fff; }
-  .lui { align-self: flex-start; background: #e6e8eb; }
-  .attente { align-self: flex-start; color: #888; font-size: 12px; }
-  form { display: flex; border-top: 1px solid #ddd; }
-  input { flex: 1; border: 0; padding: 12px; font-size: 14px; outline: none; }
-  button { border: 0; background: #2f7cf6; color: #fff; padding: 0 16px; cursor: pointer; }
+  .contenu { padding: 20px 24px; }
+  p.aide { margin: 0 0 20px; font-size: 15px; font-weight: 600; }
+  .telephones { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .tel { width: 320px; max-width: 100%; height: 560px; background: #fff; border: 8px solid var(--chocolat); border-radius: 36px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--ombre); }
+  .entete { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--chocolat); color: var(--creme); padding: 6px 12px 10px; font-weight: 700; font-size: 13px; }
+  .fil { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #FFFBF6; }
+  .fil > * { flex: none; }
+  .bulle { max-width: 82%; padding: 9px 13px; border-radius: 20px; font-size: 14px; line-height: 1.4; }
+  .moi { align-self: flex-end; background: var(--panda-clair); border-bottom-right-radius: 6px; }
+  .lui { align-self: flex-start; background: #fff; border: 2px solid #F3DCC8; border-bottom-left-radius: 6px; }
+  .attente { align-self: flex-start; color: var(--chocolat-doux); font-size: 12px; }
+  .accueil { margin: auto; text-align: center; font: 800 15px var(--police-titre); }
+  .accueil img { display: block; width: 130px; height: 130px; margin: 0 auto 6px; }
+  .fin-panda { align-self: center; text-align: center; background: var(--matcha-pale); border: 2px solid var(--matcha); border-radius: 20px; padding: 10px 24px; font: 800 15px var(--police-titre); }
+  .fin-panda img { display: block; width: 84px; height: 84px; object-fit: contain; margin: 0 auto 4px; }
+  form { display: flex; gap: 8px; padding: 8px; border-top: 2px solid #F3DCC8; }
+  input { flex: 1; min-width: 0; border: 2px solid #F3DCC8; border-radius: 999px; padding: 8px 14px; font: 600 14px var(--police-texte); color: var(--chocolat); }
   .boutons { display: flex; flex-wrap: wrap; gap: 6px; }
-  .boutons button { padding: 7px 14px; border-radius: 14px; font-size: 14px; }
 </style>
 </head>
 <body>
-<h1>Simulateur SMS (numéros fictifs)</h1>
+<header class="entete-marque">
+  <img src="/static/mascotte/panda-ordi.png" alt="">
+  <div class="titre-bloc"><h1>Assistant santé</h1><span class="sous-titre">Simulateur SMS (numéros fictifs)</span></div>
+</header>
+<div class="contenu">
 <p class="aide">Chaque téléphone a son propre numéro et sa propre conversation. Écris un SMS pour commencer.</p>
 <div class="telephones" id="telephones"></div>
+</div>
+<script src="/static/icones.js"></script>
 <script>
 const NUMEROS = ["+22890000001", "+22890000002"];  // numéros FICTIFS
 
 function creerTelephone(numero) {
   const tel = document.createElement("div");
   tel.className = "tel";
-  tel.innerHTML = `<div class="entete">📱 ${numero}</div><div class="fil"></div>
-    <form><input placeholder="Écrire un SMS..." autocomplete="off"><button>Envoyer</button></form>`;
+  tel.innerHTML = `<div class="entete">${icone("smartphone")} ${numero}</div><div class="fil"></div>
+    <form><input placeholder="Écrire un SMS..." autocomplete="off"><button class="principal">${icone("send")} Envoyer</button></form>`;
   const fil = tel.querySelector(".fil");
   const champ = tel.querySelector("input");
 
+  fil.innerHTML = `<div class="accueil">${mascotte("panda-salut")}Bonjour !</div>`;
+
   function bulle(texte, classe) {
+    fil.querySelector(".accueil")?.remove();
     const b = document.createElement("div");
     b.className = "bulle " + classe;
     b.textContent = texte;
@@ -82,7 +96,12 @@ function creerTelephone(numero) {
       attente.remove();
       donnees.reponses.forEach((r) => bulle(r, "lui"));
       proposer(donnees.boutons);
-      if (donnees.termine) bulle("— conversation terminée (fiche enregistrée) —", "attente");
+      if (donnees.termine) {
+        bulle("— conversation terminée (fiche enregistrée) —", "attente");
+        fil.querySelectorAll(".fin-panda").forEach((z) => z.remove());   // une seule mascotte à la fois
+        bulle("", "fin-panda").innerHTML = mascotte("panda-coeur") + "Prenez soin de vous";
+        fil.scrollTop = fil.scrollHeight;
+      }
     } catch (err) {
       attente.textContent = "Erreur : le serveur ne répond pas.";
     }
