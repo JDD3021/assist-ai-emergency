@@ -13,12 +13,12 @@
     "stade de kegue": "est"
   },
   "centres": [
-    {"nom": "Centre de santé Nord (fictif)",   "zone": "nord",   "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 01"},
-    {"nom": "Hôpital Nord (fictif)",           "zone": "nord",   "urgences": true,  "horaires": "24h/24", "ouverture": "00:00", "fermeture": "24:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "telephone": "+228 00 00 00 02"},
-    {"nom": "Centre de santé Ouest (fictif)",  "zone": "ouest",  "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 03"},
-    {"nom": "Hôpital Central (fictif)",        "zone": "centre", "urgences": true,  "horaires": "24h/24", "ouverture": "00:00", "fermeture": "24:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "telephone": "+228 00 00 00 04"},
-    {"nom": "Centre de santé Centre (fictif)", "zone": "centre", "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 05"},
-    {"nom": "Centre de santé Est (fictif)",    "zone": "est",    "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 06"}
+    {"nom": "Centre de santé Nord (fictif)",   "zone": "nord",   "latitude": 6.2240, "longitude": 1.2050, "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 01"},
+    {"nom": "Hôpital Nord (fictif)",           "zone": "nord",   "latitude": 6.2040, "longitude": 1.2170, "urgences": true,  "horaires": "24h/24", "ouverture": "00:00", "fermeture": "24:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "telephone": "+228 00 00 00 02"},
+    {"nom": "Centre de santé Ouest (fictif)",  "zone": "ouest",  "latitude": 6.1810, "longitude": 1.1650, "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 03"},
+    {"nom": "Hôpital Central (fictif)",        "zone": "centre", "latitude": 6.1380, "longitude": 1.2190, "urgences": true,  "horaires": "24h/24", "ouverture": "00:00", "fermeture": "24:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "telephone": "+228 00 00 00 04"},
+    {"nom": "Centre de santé Centre (fictif)", "zone": "centre", "latitude": 6.1310, "longitude": 1.2320, "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 05"},
+    {"nom": "Centre de santé Est (fictif)",    "zone": "est",    "latitude": 6.1600, "longitude": 1.2980, "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 06"}
   ],
   "voisines": {
     "nord": ["ouest", "centre", "est"],

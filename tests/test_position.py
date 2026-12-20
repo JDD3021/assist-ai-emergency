@@ -98,7 +98,7 @@ def test_position_seule_au_debut_puis_apres_une_fiche_rouge(dire):
     [f] = fiches()
     assert f["lien_carte"] == LIEN and f["priorite"] == "rouge"
     reponses = dire("https://maps.google.com/?q=6.2,1.3")["reponses"]
-    assert reponses[0] == LOCALISATION_RECUE and "Hôpital Central" in reponses[1]   # quartier inconnu
+    assert reponses[0] == LOCALISATION_RECUE and "Hôpital Nord" in reponses[1]   # le plus proche
     assert [f["latitude"] for f in fiches()] == [6.2]
 
 

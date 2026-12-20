@@ -29,7 +29,8 @@ from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, BOUTONS_REPONSE, DOUTE_DA
                                 QUESTION_SYMPTOMES)
 from app.noyau.transport import demande_transport, reponses_transport
 from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
-from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
+from app.noyau.orientation import (chercher_quartier, message_orientation, orienter, position_utile,
+                                   sans_rendez_vous, simplifier)
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
 MOTS_REPONSE_COURTE = 6   # au-delà, la réponse ajoute une description : le modèle la lit
@@ -165,7 +166,7 @@ class Conversation:
             return []                              # orange ou verte : la fiche suffit
         self.alerte_envoyee = True
         messages = [ALERTE_ROUGE, message_orientation(f)]
-        if f.quartier is None and not self.termine:
+        if f.quartier is None and not position_utile(f) and not self.termine:
             self.etat = "attente_quartier"
             messages += self._poser("quartier", QUESTION_QUARTIER)
         else:
@@ -185,7 +186,7 @@ class Conversation:
         self.alerte_envoyee = True
         if not f.symptomes:
             f.symptomes = [texte[:200]]
-        if f.quartier is None:
+        if f.quartier is None and not position_utile(f):     # position connue : on oriente tout de suite
             self.etat = "attente_quartier"
             return [ALERTE_ROUGE] + self._poser("quartier", QUESTION_QUARTIER)
         self.etat = "termine"
@@ -223,11 +224,21 @@ class Conversation:
             # on sait où est le patient : inutile de redemander le quartier
             self.tentatives["quartier"] = MAX_TENTATIVES
 
+    def centre_selon_position(self) -> list[str]:
+        """Position reçue APRÈS l'orientation : on redit où aller, sauf si un rendez-vous est pris."""
+        f = self.fiche
+        if not position_utile(f) or f.priorite is None:
+            return []
+        centre = orienter(f)
+        if centre and (f.priorite == "rouge" or sans_rendez_vous(f, centre)):
+            return [message_orientation(f)]
+        return []
+
     def apres_position(self) -> list[str]:
         """Réponse à un message qui ne contient QUE la position."""
         with self.verrou:
             if self.termine:
-                return [LOCALISATION_RECUE]
+                return [LOCALISATION_RECUE] + self.centre_selon_position()
             if self.etat == "attente_quartier":
                 self.etat = "termine"
                 return [LOCALISATION_RECUE, message_orientation(self.fiche)]

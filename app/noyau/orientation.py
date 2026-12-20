@@ -7,9 +7,11 @@ Pas d'IA ici : de la logique Python simple, prévisible et testable.
    - orange -> un centre ouvert maintenant, sinon l'hôpital 24h/24 le plus proche
    - verte  -> un centre de santé de quartier ouvert, sinon celui de la zone avec son heure d'ouverture
 3. Si la zone n'a pas le bon centre, on cherche dans les zones voisines.
+Sans quartier reconnu mais avec la position du patient : le centre adapté le plus proche à vol d'oiseau.
 """
 import difflib
 import json
+import math
 import re
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -137,9 +139,37 @@ def etat_du_centre(centre: dict, maintenant: datetime) -> str:
     return f"fermé, ouvre {jour} à {_heure(centre['ouverture'])}"
 
 
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Distance à vol d'oiseau (formule de haversine)."""
+    lat1, lon1, lat2, lon2 = map(math.radians, (lat1, lon1, lat2, lon2))
+    h = (math.sin((lat2 - lat1) / 2) ** 2
+         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
+    return 2 * 6371 * math.asin(math.sqrt(h))
+
+
+def position_utile(fiche: FicheUrgence) -> bool:
+    """La position ne sert que si aucun quartier n'est reconnu : le quartier reste prioritaire."""
+    return (fiche.latitude is not None and fiche.longitude is not None
+            and trouver_zone(fiche.quartier) is None)
+
+
+def _distance(fiche: FicheUrgence, centre: dict) -> float:
+    return distance_km(fiche.latitude, fiche.longitude, centre["latitude"], centre["longitude"])
+
+
+def _le_plus_proche(fiche: FicheUrgence, maintenant: datetime) -> dict | None:
+    centres = sorted(DONNEES["centres"], key=lambda c: _distance(fiche, c))
+    if fiche.priorite == "rouge":
+        return next((c for c in centres if c["urgences"] and toujours_ouvert(c)), None)
+    adaptes = [c for c in centres if convient(c, fiche.priorite)]
+    return next((c for c in adaptes if est_ouvert(c, maintenant)), adaptes[0] if adaptes else None)
+
+
 def orienter(fiche: FicheUrgence, maintenant: datetime | None = None) -> dict | None:
     """Renvoie le centre conseillé à l'heure `maintenant` (heure de Lomé), ou None."""
     maintenant = maintenant or heure_actuelle()
+    if position_utile(fiche):
+        return _le_plus_proche(fiche, maintenant)
     zone = trouver_zone(fiche.quartier) or "centre"  # quartier inconnu : on vise le centre-ville
     # du plus proche au plus loin : la zone, puis les zones voisines
     proches = [c for z in [zone] + DONNEES["voisines"][zone] for c in DONNEES["centres"] if c["zone"] == z]
@@ -165,7 +195,11 @@ def message_orientation(fiche: FicheUrgence, maintenant: datetime | None = None)
     centre = orienter(fiche, maintenant)
     if centre is None:
         return "Nous n'avons pas trouvé de centre adapté. Un soignant va vous rappeler."
-    coordonnees = (f"{centre['nom']} ({etat_du_centre(centre, maintenant)}). "
+    distance = ""
+    if position_utile(fiche):
+        km = max(_distance(fiche, centre), 0.1)          # jamais « à 0,0 km »
+        distance = f", à environ {km:.1f} km".replace(".", ",")
+    coordonnees = (f"{centre['nom']}{distance} ({etat_du_centre(centre, maintenant)}). "
                    f"Téléphone : {centre['telephone']}.")
     if sans_rendez_vous(fiche, centre):
         return f"{PRESENTEZ_VOUS} {coordonnees}"

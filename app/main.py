@@ -72,7 +72,7 @@ def traiter_sms(telephone: str, texte: str, envoyer, position: dict | None = Non
         if position is None:
             position, texte = extraire_position(texte)
 
-        dangers, quartier = [], None
+        dangers, quartier, ancienne_position = [], None, None
         recente = time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE
         if conv and conv.termine and (texte or recente):          # voir noyau/suivi.py
             if position:
@@ -84,7 +84,7 @@ def traiter_sms(telephone: str, texte: str, envoyer, position: dict | None = Non
                 reponses, texte_suivant = conv.apres_position(), ""
             if reponses is not None:
                 if position and texte:
-                    reponses = [LOCALISATION_RECUE] + reponses
+                    reponses = [LOCALISATION_RECUE] + conv.centre_selon_position() + reponses
                 if conv.numero_fiche is not None:           # note, position ou transport
                     enregistrer_fiche(conv, canal="message")
                     if conv.fiche.priorite == "rouge" and len(conv.fiche.notes) > notes:
@@ -95,8 +95,11 @@ def traiter_sms(telephone: str, texte: str, envoyer, position: dict | None = Non
                 return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": True,
                         "boutons": BOUTONS.get(reponses[-1], [])}
             texte = texte_suivant
-            if dangers:                    # urgence : on garde le quartier pour orienter tout de suite
+            if dangers:                    # urgence : on garde quartier et position pour orienter tout de suite
                 quartier = conv.fiche.quartier
+                if conv.fiche.lien_carte:
+                    ancienne_position = {c: getattr(conv.fiche, c)
+                                         for c in ("latitude", "longitude", "lieu", "lien_carte")}
 
         nouveau = conv is None or conv.termine
         if nouveau:
@@ -104,6 +107,8 @@ def traiter_sms(telephone: str, texte: str, envoyer, position: dict | None = Non
             suivre_avis(conv, "message", _envoyer_apres_coup(envoyer))
             conv.dangers |= set(dangers)
             conv.fiche.quartier = quartier
+            if ancienne_position:
+                conv.noter_position(ancienne_position)
 
         with conv.verrou:      # l'avis du modèle attend que la réponse normale soit partie
             if position:
