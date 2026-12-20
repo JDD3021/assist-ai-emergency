@@ -150,3 +150,9 @@ def test_gonflement_apres_choc_orange(texte):
                                    "piqûre et gêne pour respirer"])
 def test_allergie_grave_rouge(texte):
     assert p(texte) == "rouge"
+
+
+def test_pas_mal_de_veut_dire_beaucoup():
+    assert p("je suis enceinte, j'ai pas mal de sang qui coule") == "rouge"
+    assert detecter_dangers("il a perdu pas mal de sang")
+    assert p("je n'ai pas mal de tête") == "verte"

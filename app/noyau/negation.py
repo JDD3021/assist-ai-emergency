@@ -21,6 +21,8 @@ _REMPLACEMENTS = [
     # ces « pas » ne nient pas ce qui suit : « il n'arrête pas de saigner », « pas normal ce sang »
     (re.compile(r"\b(arrete|cesse) pas (de |d')"), "continue de "),
     (re.compile(r"\bpas normale?\b"), "anormal"),
+    # « pas mal de sang » veut dire « beaucoup » (« pas mal de tête » reste une négation)
+    (re.compile(r"\bpas mal (de |d')(?=sang|fievre|vomi|diarrh)"), "beaucoup de "),
     # atténuations
     (re.compile(r"\bpas (tres |trop |si )?forte?s?\b"), "leger"),
     (re.compile(r"\bpas (bcp|beaucoup|trop|tres)\b"), "peu"),
