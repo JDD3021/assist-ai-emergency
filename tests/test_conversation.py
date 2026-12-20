@@ -39,7 +39,7 @@ def test_2a_un_oui_a_la_question_de_danger_declenche_le_rouge(faux_modele):
 def test_2b_quartier_age_duree_trouves_dans_le_premier_message(faux_modele):
     c = conv_mod.Conversation()
     r = c.repondre("Mon fils de 3 ans a de la fièvre depuis 2 jours, nous sommes à Sogbossito")
-    assert (c.fiche.age, c.fiche.debut_symptomes, c.fiche.quartier) == (3, "depuis 2 jours", "sogbossito")
+    assert (c.fiche.age, c.fiche.debut_symptomes, c.fiche.quartier) == (3, "depuis 2 jours", "Sogbossito")
     assert r == [QUESTION_DANGER]             # rien n'est redemandé
 
 
@@ -74,7 +74,7 @@ def test_2b_danger_sans_quartier_demande_le_quartier_puis_oriente(faux_modele):
     r = c.repondre("Mon voisin s'est évanoui")
     assert r[1] == QUESTION_QUARTIER and not c.termine
     c.repondre("On est à Avepozo, on a besoin d'une ambulance")
-    assert c.termine and c.fiche.quartier == "avepozo"
+    assert c.termine and c.fiche.quartier == "Avépozo"
 
 
 def test_2e_le_nom_est_demande_en_dernier(faux_modele):
@@ -115,7 +115,7 @@ def test_conversation_continue_sans_le_modele(monkeypatch):
     c = conv_mod.Conversation()
     r = c.repondre("Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé")
     assert r == [QUESTION_DANGER]                       # le code a tout extrait : question fixe
-    assert c.fiche.symptomes and c.fiche.quartier == "anfame" and c.fiche.age == 6
+    assert c.fiche.symptomes and c.fiche.quartier == "Anfamé" and c.fiche.age == 6
     c.attendre_modele()
     c.repondre("je ne sais pas")
     c.repondre("non")

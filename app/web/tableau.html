@@ -100,7 +100,7 @@ async function charger() {
         <div class="details">
           ${f.signes_de_danger.length ? `<div class="danger">⚠️ ${texte(f.signes_de_danger.join(", "))}</div>` : ""}
           ${f.raison_modele ? `<div>🤖 Avis du modèle, ${texte(f.raison_modele)}</div>` : ""}
-          🩺 ${texte(f.symptomes.join(", ") || "—")}${f.debut_symptomes ? " · depuis " + texte(f.debut_symptomes) : ""}<br>
+          🩺 ${texte(f.symptomes.join(", ") || "—")}${f.duree_lisible ? " · " + texte(f.duree_lisible) : ""}<br>
           📍 ${texte(f.quartier || "quartier inconnu")} → ${texte(f.centre || "—")}<br>
           ${f.lien_carte ? `🗺️ ${texte(f.lieu || "position envoyée")} · <a href="${encodeURI(f.lien_carte)}" target="_blank" rel="noopener">Voir sur la carte</a><br>` : ""}
           ${f.notes.map(n => `<div class="note">📝 Note du patient : ${texte(n)}</div>`).join("")}

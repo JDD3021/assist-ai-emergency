@@ -88,7 +88,7 @@ def test_position_enregistree_et_affichee(dire):
     dire("non")
     dire("Koffi")
     [f] = fiches()
-    assert (f["latitude"], f["longitude"], f["lien_carte"], f["quartier"]) == (6.1319, 1.2228, LIEN, "totsi")
+    assert (f["latitude"], f["longitude"], f["lien_carte"], f["quartier"]) == (6.1319, 1.2228, LIEN, "Totsi")
     assert "Voir sur la carte" in (main.WEB / "tableau.html").read_text(encoding="utf-8")
 
 

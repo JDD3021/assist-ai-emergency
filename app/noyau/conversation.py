@@ -29,6 +29,7 @@ from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, BOUTONS_REPONSE, DOUTE_DA
                                 QUESTION_SYMPTOMES)
 from app.noyau.transport import demande_transport, reponses_transport
 from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
+from app.noyau.nom import extraire_nom
 from app.noyau.orientation import (chercher_quartier, message_orientation, orienter, position_utile,
                                    sans_rendez_vous, simplifier)
 
@@ -98,15 +99,19 @@ class Conversation:
                 self.doute_danger = True
             elif _OUI.match(simplifier(texte)) and not dangers:
                 dangers = [SIGNE_DECLARE]          # « oui » sans précision : on prend au sérieux
-        if f.quartier is None:
-            trouve = chercher_quartier(texte)
+        nom, sans_nom = extraire_nom(texte)
+        if nom and f.nom is None:
+            f.nom = nom
+        # la réponse à « quel est le nom ? » est un nom : on n'y cherche pas de quartier
+        if f.quartier is None and not (demande == "nom" and nom is None):
+            trouve = chercher_quartier(sans_nom)
             if trouve:
                 f.quartier = trouve[1]
         if f.age is None:
             f.age = extraire_age(texte, demande == "age")
         if f.debut_symptomes is None:
             f.debut_symptomes = extraire_duree(texte, demande == "duree")
-        if demande == "nom" and not est_refus(texte) and not _PAS_DE_NOM.match(simplifier(texte)):
+        if demande == "nom" and nom is None and not est_refus(texte) and not _PAS_DE_NOM.match(simplifier(texte)):
             f.nom = re.sub(r"^(je m'appelle|c'est|il s'appelle|elle s'appelle)\s+", "", texte.strip(),
                            flags=re.IGNORECASE)[:60]
         return dangers

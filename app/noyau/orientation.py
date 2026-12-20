@@ -44,17 +44,18 @@ def _niveau(mot: str, nom: str) -> tuple[int, float]:
         return (3, 1.0)
     if len(nom) < 4 or len(mot) < 4:
         return (0, 0.0)
-    if mot.startswith(nom) or nom.startswith(mot):
+    assez_long = len(mot) >= 0.7 * len(nom)            # « kodjo » n'est pas « kodjoviakope »
+    if assez_long and (mot.startswith(nom) or nom.startswith(mot)):
         return (2, 1.0)
     ratio = difflib.SequenceMatcher(None, mot, nom).ratio()
     # Fautes de transcription : "togbe" ~ "togble", "bossitant" contient "bossit" de "sogbossito"
-    if ratio >= 0.75 or (len(mot) >= 6 and len(nom) >= 6 and mot[:6] in nom):
+    if ratio >= 0.75 or (assez_long and len(mot) >= 6 and len(nom) >= 6 and mot[:6] in nom):
         return (1, ratio)
     return (0, 0.0)
 
 
 def chercher_quartier(texte: str | None) -> tuple[str, str] | None:
-    """Cherche un quartier dans une phrase. Renvoie (zone, mot du patient) ou None.
+    """Cherche un quartier dans une phrase. Renvoie (zone, nom officiel) ou None.
     On examine TOUS les quartiers et on garde la meilleure correspondance."""
     if not texte:
         return None
@@ -65,7 +66,7 @@ def chercher_quartier(texte: str | None) -> tuple[str, str] | None:
     for nom in sorted(exacts, key=len, reverse=True):
         vu = re.search(r"\b" + r"[\s-]+".join(nom.split()) + r"\b", simple)
         if vu:
-            return exacts[nom], vu.group()
+            return exacts[nom], DONNEES["noms_officiels"][nom]
     # 2. un mot à la fois, avec tolérance aux fautes
     mots = re.findall(r"[a-z0-9]+", simple)
     meilleur, trouve = (0, 0.0), None
@@ -75,7 +76,7 @@ def chercher_quartier(texte: str | None) -> tuple[str, str] | None:
             for mot in mots:
                 niveau = _niveau(mot, nom)
                 if niveau > meilleur:
-                    meilleur, trouve = niveau, (zone, mot)
+                    meilleur, trouve = niveau, (zone, DONNEES["noms_officiels"][nom])
     return trouve
 
 

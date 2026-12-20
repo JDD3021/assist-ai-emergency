@@ -168,6 +168,13 @@ def suivre_avis(conv: Conversation, canal: str, envoyer) -> None:
     conv.sur_avis = apres_avis
 
 
+def _duree_lisible(duree: str | None) -> str | None:
+    """« depuis 2 jours » reste tel quel ; « 2 jours » ou « hier » reçoivent « depuis »."""
+    if not duree or duree.lower().startswith(("depuis", "il y a")):
+        return duree
+    return f"depuis {duree}"
+
+
 def lister_fiches(centre: str | None = None) -> list[dict]:
     """Les urgences d'abord, puis les nouvelles fiches, puis les plus récentes."""
     requete = "SELECT * FROM fiches"
@@ -184,6 +191,7 @@ def lister_fiches(centre: str | None = None) -> list[dict]:
         d["symptomes"] = json.loads(d["symptomes"] or "[]")
         d["signes_de_danger"] = json.loads(d["signes_de_danger"] or "[]")
         d["notes"] = json.loads(d["notes"] or "[]")
+        d["duree_lisible"] = _duree_lisible(d["debut_symptomes"])
         d["numero_appel"] = numero_appel(d["telephone"])
         d["numero_lisible"] = numero_lisible(d["numero_appel"])
         lignes.append(d)

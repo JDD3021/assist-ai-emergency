@@ -12,6 +12,7 @@
     "universite de lome": "centre",
     "stade de kegue": "est"
   },
+  "noms_officiels": {"agoe": "Agoè", "sogbossito": "Sogbossito", "legbassito": "Légbassito", "togble": "Togblé", "zanguera": "Zanguéra", "adetikope": "Adétikopé", "adidogome": "Adidogomé", "djidjole": "Djidjolé", "segbe": "Ségbé", "sagbado": "Sagbado", "avedji": "Avédji", "totsi": "Totsi", "agbalepedo": "Agbalépédo", "tokoin": "Tokoin", "be": "Bè", "nyekonakpoe": "Nyékonakpoè", "hanoukope": "Hanoukopé", "kodjoviakope": "Kodjoviakopé", "amoutive": "Amoutivé", "gbadago": "Gbadago", "be kpota": "Bè Kpota", "zorro bar": "Zorro Bar", "baguida": "Baguida", "avepozo": "Avépozo", "kpogan": "Kpogan", "akodessewa": "Akodésséwa", "anfame": "Anfamé", "kegue": "Kégué", "hedzranawoe": "Hédzranawoé", "adakpame": "Adakpamé", "soted": "Soted", "grand marche": "Grand Marché", "universite de lome": "Université de Lomé", "stade de kegue": "Stade de Kégué", "kpota": "Bè Kpota"},
   "centres": [
     {"nom": "Centre de santé Nord (fictif)",   "zone": "nord",   "latitude": 6.2240, "longitude": 1.2050, "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 01"},
     {"nom": "Hôpital Nord (fictif)",           "zone": "nord",   "latitude": 6.2040, "longitude": 1.2170, "urgences": true,  "horaires": "24h/24", "ouverture": "00:00", "fermeture": "24:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"], "telephone": "+228 00 00 00 02"},

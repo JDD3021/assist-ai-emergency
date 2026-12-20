@@ -86,7 +86,7 @@ def test_urgence_sans_quartier_va_au_tableau_tout_de_suite(dire):
     assert r["reponses"] == [ALERTE_ROUGE, QUESTION_QUARTIER]
     assert [f["priorite"] for f in stockage.lister_fiches()] == ["rouge"]
     dire("Tokoin")
-    assert [f["quartier"] for f in stockage.lister_fiches()] == ["tokoin"]
+    assert [f["quartier"] for f in stockage.lister_fiches()] == ["Tokoin"]
 
 
 def test_sms_choix_oui_non():
