@@ -32,6 +32,8 @@ QUARTIER_NON_RECONNU = ("Je n'ai pas bien reconnu votre quartier. Pouvez-vous re
 DOUTE_DANGER = ("Dans le doute, faites-vous examiner aujourd'hui. "
                 f"Si l'état s'aggrave, appelez {NUMERO_URGENCE}.")
 
+PRESENTEZ_VOUS = "Présentez-vous à l'accueil de l'hôpital dès que possible, aujourd'hui."
+
 FICHE_COMPLETE = "Merci, votre fiche est complète."
 
 FICHE_DEJA_ENREGISTREE = "Votre fiche est déjà enregistrée."
@@ -49,4 +51,5 @@ def signe_de_danger(dangers: list[str]) -> str:
 
 # Phrases dont l'audio est préparé à l'avance.
 PHRASES_FIXES = [ACCUEIL, QUESTION_SYMPTOMES, QUESTION_AGE, QUESTION_DUREE, QUESTION_NOM, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
+                 PRESENTEZ_VOUS,
                  DOUTE_DANGER, FICHE_COMPLETE, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, FIN_APPEL]

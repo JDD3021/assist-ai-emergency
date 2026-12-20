@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.noyau.fiche import FicheUrgence
+from app.noyau.messages import PRESENTEZ_VOUS
 
 DONNEES = json.loads((Path(__file__).resolve().parents[2] / "donnees" / "centres.json").read_text(encoding="utf-8"))
 
@@ -145,10 +146,18 @@ def orienter(fiche: FicheUrgence, maintenant: datetime | None = None) -> dict | 
     return next((c for c in de_quartier if est_ouvert(c, maintenant)), de_quartier[0] if de_quartier else None)
 
 
+def sans_rendez_vous(fiche: FicheUrgence, centre: dict) -> bool:
+    """Orange vers un hôpital 24h/24 : on se présente à l'accueil, sans rendez-vous."""
+    return fiche.priorite == "orange" and toujours_ouvert(centre)
+
+
 def message_orientation(fiche: FicheUrgence, maintenant: datetime | None = None) -> str:
     maintenant = maintenant or heure_actuelle()
     centre = orienter(fiche, maintenant)
     if centre is None:
         return "Nous n'avons pas trouvé de centre adapté. Un soignant va vous rappeler."
-    return (f"Rendez-vous à : {centre['nom']} ({etat_du_centre(centre, maintenant)}). "
-            f"Téléphone : {centre['telephone']}.")
+    coordonnees = (f"{centre['nom']} ({etat_du_centre(centre, maintenant)}). "
+                   f"Téléphone : {centre['telephone']}.")
+    if sans_rendez_vous(fiche, centre):
+        return f"{PRESENTEZ_VOUS} {coordonnees}"
+    return f"Rendez-vous à : {coordonnees}"
