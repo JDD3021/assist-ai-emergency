@@ -20,6 +20,8 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import APIRouter, Request
 
+from app.noyau.messages import avec_choix_chiffres
+
 load_dotenv()
 ANDROID_URL = os.getenv("ANDROID_URL", "").rstrip("/")
 AUTH = (os.getenv("ANDROID_USER", ""), os.getenv("ANDROID_PASSWORD", ""))
@@ -28,6 +30,7 @@ URL_PUBLIQUE = os.getenv("URL_PUBLIQUE", "").rstrip("/")
 
 def envoyer_sms(telephone: str, texte: str) -> None:
     """Demande au téléphone Android d'envoyer un SMS."""
+    texte = avec_choix_chiffres(texte)
     print(f"  SMS (Android) -> {telephone} : {texte}")
     httpx.post(f"{ANDROID_URL}/3rdparty/v1/messages", auth=AUTH, timeout=15,
                json={"textMessage": {"text": texte}, "phoneNumbers": [telephone]})

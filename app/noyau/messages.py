@@ -14,6 +14,11 @@ ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?
 QUESTION_DANGER = ("Une question importante : avez-vous du mal à respirer, une douleur à la poitrine, "
                    "avez-vous perdu connaissance, des convulsions ou un saignement abondant ?")
 
+# Questions à réponse fermée : boutons (WhatsApp, simulateur) ou chiffres (SMS, appel).
+QUESTIONS_FERMEES = (QUESTION_DANGER,)
+BOUTONS_REPONSE = ["Oui", "Non", "Je ne sais pas"]      # 20 caractères maximum par bouton (WhatsApp)
+CHOIX_CHIFFRES = "Répondez 1 = Oui, 2 = Non, 3 = Je ne sais pas"
+
 ALERTE_ROUGE = f"C'est une urgence. Appelez immédiatement {NUMERO_URGENCE}. Restez auprès de la personne."
 
 QUESTION_SYMPTOMES = "Qu'est-ce qui ne va pas ? Décrivez-moi ce que vous ressentez."
@@ -41,6 +46,11 @@ FICHE_DEJA_ENREGISTREE = "Votre fiche est déjà enregistrée."
 SI_AGGRAVATION = f"Si votre état s'aggrave, appelez {NUMERO_URGENCE}."
 
 FIN_APPEL = "Au revoir et prenez soin de vous."
+
+
+def avec_choix_chiffres(texte: str) -> str:
+    """Pour les canaux sans boutons : ajoute « Répondez 1 = Oui... » aux questions fermées."""
+    return f"{texte} {CHOIX_CHIFFRES}" if texte in QUESTIONS_FERMEES else texte
 
 
 def signe_de_danger(dangers: list[str]) -> str:

@@ -8,6 +8,8 @@ import os
 from dotenv import load_dotenv
 from fastapi import APIRouter, Form
 
+from app.noyau.messages import avec_choix_chiffres
+
 load_dotenv()
 AT_USERNAME = os.getenv("AT_USERNAME")
 AT_API_KEY = os.getenv("AT_API_KEY")
@@ -15,6 +17,7 @@ AT_SHORTCODE = os.getenv("AT_SHORTCODE")
 
 
 def envoyer_sms(telephone: str, texte: str) -> None:
+    texte = avec_choix_chiffres(texte)
     if AT_API_KEY:
         import africastalking
         africastalking.initialize(AT_USERNAME, AT_API_KEY)

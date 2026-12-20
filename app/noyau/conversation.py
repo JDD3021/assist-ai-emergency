@@ -24,7 +24,7 @@ from app.noyau.cerveau import (CONSIGNES, SIGNE_DECLARE, IaTropLente, detecter_d
                                 tour_de_parole)
 from app.noyau.extraction import est_refus, extraire_age, extraire_duree
 from app.noyau.fiche import FicheUrgence, ReponseAgent
-from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
+from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, BOUTONS_REPONSE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
                                 QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
                                 QUESTION_SYMPTOMES)
 from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
@@ -36,6 +36,9 @@ MOTS_REPONSE_COURTE = 6   # au-delà, la réponse ajoute une description : le mo
 _file_ia = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ia")
 _SALUTATION = re.compile(r"^\W*(bonjour|bonsoir|salut|bjr|bsr|slt)(\W+(svp|docteur))?\W*$")
 _OUI = re.compile(r"^\s*(oui|ouais|yes|si)\b")
+# « 1 », « 2 », « 3 » (SMS) ou « un », « deux », « trois » (appel), après une question fermée.
+_CHIFFRE = re.compile(r"^\W*(?:le |numero )?(1|2|3|un|deux|trois)\W*$")
+_RANG = {"1": 0, "un": 0, "2": 1, "deux": 1, "3": 2, "trois": 2}
 _PAS_DE_NOM = re.compile(r"^\s*(non|nan|aucun|rien|je prefere pas|pas de nom)\b")
 
 
@@ -203,6 +206,9 @@ class Conversation:
         texte = texte.strip()
         if not texte or self.termine:
             return []
+        chiffre = _CHIFFRE.match(simplifier(texte))
+        if chiffre and self.champ_demande == "danger":
+            texte = BOUTONS_REPONSE[_RANG[chiffre.group(1)]]
         self.historique.append({"role": "user", "content": texte})
         self.messages_patient.append(texte)
         demande, self.champ_demande = self.champ_demande, None

@@ -18,7 +18,7 @@ from fastapi import APIRouter, Form
 from fastapi.responses import Response
 
 from app.noyau.conversation import Conversation
-from app.noyau.messages import ACCUEIL, FIN_APPEL
+from app.noyau.messages import ACCUEIL, FIN_APPEL, avec_choix_chiffres
 from app.noyau.stockage import conversations, enregistrer_fiche, suivre_avis
 from app.canaux.sms_africastalking import envoyer_sms
 from app.audio.transcription import transcrire_url
@@ -44,7 +44,7 @@ def xml(say: list[str], enregistrer: bool) -> Response:
             "callbackUrl": f"{URL_PUBLIQUE}/voix",
         })
     for phrase in say:
-        ET.SubElement(parent, "Say", {"voice": "woman"}).text = phrase
+        ET.SubElement(parent, "Say", {"voice": "woman"}).text = avec_choix_chiffres(phrase)
     contenu = '<?xml version="1.0" encoding="UTF-8"?>' + ET.tostring(racine, encoding="unicode")
     print("  XML ->", contenu)
     return Response(content=contenu, media_type="application/xml")

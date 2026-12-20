@@ -22,7 +22,8 @@ from app.canaux import sms_africastalking, sms_android, telegram_bot, whatsapp_b
 from app.canaux.voix import router as routes_voix  # noqa: E402
 from app.noyau.cerveau import detecter_dangers  # noqa: E402
 from app.noyau.conversation import Conversation  # noqa: E402
-from app.noyau.messages import ACCUEIL, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, signe_de_danger  # noqa: E402
+from app.noyau.messages import (ACCUEIL, BOUTONS_REPONSE, FICHE_DEJA_ENREGISTREE, QUESTIONS_FERMEES,  # noqa: E402
+                                SI_AGGRAVATION, signe_de_danger)
 from app.noyau.orientation import DONNEES, message_orientation  # noqa: E402
 from app.noyau.stockage import (changer_statut, conversations, enregistrer_fiche, lister_fiches,  # noqa: E402
                                 suivre_avis)  # noqa: E402
@@ -97,7 +98,9 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
                     envoyer(telephone, message_rdv)
                     reponses.append(message_rdv)
                 fin_conversation[cle] = time.time()
-            return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": conv.termine}
+            boutons = BOUTONS_REPONSE if reponses and reponses[-1] in QUESTIONS_FERMEES else []
+            return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": conv.termine,
+                    "boutons": boutons}
 
 
 def _envoyer_apres_coup(envoyer):

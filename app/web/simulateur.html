@@ -19,6 +19,8 @@
   form { display: flex; border-top: 1px solid #ddd; }
   input { flex: 1; border: 0; padding: 12px; font-size: 14px; outline: none; }
   button { border: 0; background: #2f7cf6; color: #fff; padding: 0 16px; cursor: pointer; }
+  .boutons { display: flex; flex-wrap: wrap; gap: 6px; }
+  .boutons button { padding: 7px 14px; border-radius: 14px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -45,11 +47,31 @@ function creerTelephone(numero) {
     return b;
   }
 
-  tel.querySelector("form").addEventListener("submit", async (e) => {
+  function proposer(titres) {
+    if (!titres || !titres.length) return;
+    const zone = document.createElement("div");
+    zone.className = "boutons";
+    titres.forEach((titre) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = titre;
+      b.addEventListener("click", () => envoyer(titre));
+      zone.appendChild(b);
+    });
+    fil.appendChild(zone);
+    fil.scrollTop = fil.scrollHeight;
+  }
+
+  tel.querySelector("form").addEventListener("submit", (e) => {
     e.preventDefault();
     const texte = champ.value.trim();
     if (!texte) return;
     champ.value = "";
+    envoyer(texte);
+  });
+
+  async function envoyer(texte) {
+    fil.querySelectorAll(".boutons").forEach((z) => z.remove());   // une seule réponse possible
     bulle(texte, "moi");
     const attente = bulle("l'assistant écrit…", "attente");
     // On envoie EXACTEMENT le même format qu'Africa's Talking : un formulaire avec from et text.
@@ -59,11 +81,12 @@ function creerTelephone(numero) {
       const donnees = await rep.json();
       attente.remove();
       donnees.reponses.forEach((r) => bulle(r, "lui"));
+      proposer(donnees.boutons);
       if (donnees.termine) bulle("— conversation terminée (fiche enregistrée) —", "attente");
     } catch (err) {
       attente.textContent = "Erreur : le serveur ne répond pas.";
     }
-  });
+  }
   // Alerte envoyée après coup (avis du modèle) : on vient la chercher.
   setInterval(async () => {
     try {

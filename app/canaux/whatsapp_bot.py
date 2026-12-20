@@ -20,6 +20,8 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Query, Request
 from fastapi.responses import PlainTextResponse
 
+from app.noyau.messages import BOUTONS_REPONSE, QUESTIONS_FERMEES
+
 load_dotenv()
 TOKEN = os.getenv("WHATSAPP_TOKEN", "")
 PHONE_ID = os.getenv("WHATSAPP_PHONE_ID", "")
@@ -35,6 +37,46 @@ def envoyer_message(numero: str, texte: str) -> None:
         "to": numero, "type": "text", "text": {"body": texte}})
     if r.status_code != 200:
         print("  ERREUR WhatsApp :", r.text)   # souvent : jeton expiré (24 h)
+
+
+def message_boutons(numero: str, question: str) -> dict:
+    """Message interactif à boutons de réponse (format de l'API WhatsApp Cloud)."""
+    return {
+        "messaging_product": "whatsapp", "recipient_type": "individual", "to": numero,
+        "type": "interactive",
+        "interactive": {
+            "type": "button",
+            "body": {"text": question},
+            "action": {"buttons": [{"type": "reply", "reply": {"id": f"reponse_{i}", "title": titre}}
+                                   for i, titre in enumerate(BOUTONS_REPONSE, 1)]},
+        },
+    }
+
+
+def envoyer(numero: str, texte: str) -> None:
+    """Avec des boutons pour une question fermée ; en texte simple si l'envoi interactif échoue."""
+    if texte not in QUESTIONS_FERMEES:
+        envoyer_message(numero, texte)
+        return
+    print(f"  WHATSAPP (boutons) -> {numero} : {texte}")
+    try:
+        r = httpx.post(f"{GRAPH}/{PHONE_ID}/messages", headers=ENTETES, timeout=15,
+                       json=message_boutons(numero, texte))
+        if r.status_code == 200:
+            return
+        print("  ERREUR WhatsApp (boutons) :", r.text)
+    except httpx.HTTPError as erreur:
+        print(f"  ERREUR WhatsApp (boutons) : {erreur!r}")
+    envoyer_message(numero, texte)
+
+
+def texte_du_message(message: dict) -> str | None:
+    """Le texte tapé, ou le titre du bouton touché ; None pour un autre type de message."""
+    if message.get("type") == "text":
+        return message["text"]["body"]
+    if message.get("type") == "interactive" and message["interactive"].get("type") == "button_reply":
+        return message["interactive"]["button_reply"]["title"]
+    return None
 
 
 def envoyer_note_vocale(numero: str, textes: list[str]) -> None:
@@ -103,18 +145,18 @@ def creer_routes(traiter) -> APIRouter:
             if not texte:
                 envoyer_message(numero, "Je n'ai pas compris. Pouvez-vous répéter ou écrire ?")
                 return
-        elif message.get("type") == "text":
-            texte = message["text"]["body"]
         else:
-            envoyer_message(numero, "Merci d'écrire ou d'envoyer une note vocale.")
-            return
+            texte = texte_du_message(message)
+            if texte is None:
+                envoyer_message(numero, "Merci d'écrire ou d'envoyer une note vocale.")
+                return
         envoyes: list[str] = []
 
-        def envoyer(_id, t):
-            envoyer_message(numero, t)       # un message texte par phrase, tout de suite
+        def envoyer_une_phrase(_id, t):
+            envoyer(numero, t)       # un message par phrase, tout de suite
             envoyes.append(t)
 
-        traiter(f"wa:{numero}", texte, envoyer)
+        traiter(f"wa:{numero}", texte, envoyer_une_phrase)
         if en_voix:
             envoyer_note_vocale_sure(numero, envoyes)   # puis UNE note vocale pour toutes les phrases
 
