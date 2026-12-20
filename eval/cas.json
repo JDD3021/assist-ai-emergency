@@ -585,5 +585,198 @@
       "nom": "Koffi Mensah",
       "danger": "non, rien de tout ça"
     }
+  },
+  {
+    "id": "N01",
+    "categorie": "jamais_vu",
+    "description": "Crise chez le bébé",
+    "messages": [
+      "au secours mon bébé il a fait crise il tremble partout les yeux ont tourné"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Tokoin",
+      "age": "11 mois",
+      "duree": "depuis 20 minutes",
+      "nom": "Aïcha",
+      "danger": "oui"
+    }
+  },
+  {
+    "id": "N02",
+    "categorie": "jamais_vu",
+    "description": "« C’est juste un peu de fatigue »",
+    "messages": [
+      "bonjour svp jai mal a la poitrine depuis hier soir mais c’est pas trop fort je suis juste fatigué un peu"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "nord"
+    },
+    "faits": {
+      "quartier": "Agoè",
+      "age": "54 ans",
+      "duree": "depuis hier soir",
+      "nom": "Koffi",
+      "danger": "oui"
+    }
+  },
+  {
+    "id": "N03",
+    "categorie": "jamais_vu",
+    "description": "Ventre qui tourne après mangé",
+    "messages": [
+      "mon ventre tourne bcp depuis ce matin jai mangé akoumé hier soir c’est tout"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Bè",
+      "age": "27 ans",
+      "duree": "depuis ce matin",
+      "nom": "Ama",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N04",
+    "categorie": "jamais_vu",
+    "description": "Fièvre chez grand-mère",
+    "messages": [
+      "maman a 78 ans son corps chauffe depuis 2 jours elle mange plus trop et elle est faible"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": "ouest"
+    },
+    "faits": {
+      "quartier": "Adidogomé",
+      "age": "78 ans",
+      "duree": "depuis 2 jours",
+      "nom": "je préfère ne pas donner de nom",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N05",
+    "categorie": "jamais_vu",
+    "description": "Palu qui revient",
+    "messages": [
+      "c’est encore le palu je crois jai mal a la tete et mon corps chauffe mais pas de fièvre vraiment mesurée"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": null
+    },
+    "faits": {
+      "quartier": "Kégué",
+      "age": "34 ans",
+      "duree": "depuis 3 jours",
+      "nom": "Yao",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N06",
+    "categorie": "jamais_vu",
+    "description": "Enceinte et saignements légers",
+    "messages": [
+      "je suis enceinte de 4 mois jai un peu de sang qui sort depuis hier pas bcp mais ça m’inquiète"
+    ],
+    "attendu": {
+      "priorite": "orange",
+      "zone": null
+    },
+    "faits": {
+      "quartier": "Hédzranawoé",
+      "age": "29 ans",
+      "duree": "depuis hier",
+      "nom": "Grâce",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N07",
+    "categorie": "jamais_vu",
+    "description": "« Au secours » tout court",
+    "messages": [
+      "au secours"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Nyékonakpoè",
+      "age": "41 ans",
+      "duree": "maintenant",
+      "nom": "je préfère ne pas donner de nom",
+      "danger": "je ne sais pas",
+      "ne_sait_pas": [
+        "danger"
+      ]
+    }
+  },
+  {
+    "id": "N08",
+    "categorie": "jamais_vu",
+    "description": "Toux et rhume du bébé",
+    "messages": [
+      "mon petit de 2 ans il tousse la nuit et le nez coule mais il joue bien la journée pas de fièvre"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "est"
+    },
+    "faits": {
+      "quartier": "Baguida",
+      "age": "2 ans",
+      "duree": "depuis 4 jours",
+      "nom": "je préfère ne pas donner de nom",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N09",
+    "categorie": "jamais_vu",
+    "description": "Douleur ventre chez femme enceinte",
+    "messages": [
+      "je suis enceinte de 7 mois jai mal au ventre fort depuis ce matin ça serre"
+    ],
+    "attendu": {
+      "priorite": "rouge",
+      "zone": "ouest"
+    },
+    "faits": {
+      "quartier": "Avédji",
+      "age": "32 ans",
+      "duree": "depuis ce matin",
+      "nom": "Edwige",
+      "danger": "non"
+    }
+  },
+  {
+    "id": "N10",
+    "categorie": "jamais_vu",
+    "description": "Piqûre et gros gonflement",
+    "messages": [
+      "une guêpe ma piqué hier au soir sur le bras ça a gonflé bcp et ça démange fort mais je respire bien"
+    ],
+    "attendu": {
+      "priorite": "verte",
+      "zone": "centre"
+    },
+    "faits": {
+      "quartier": "Bè",
+      "age": "19 ans",
+      "duree": "depuis hier soir",
+      "nom": "Komlan",
+      "danger": "non"
+    }
   }
 ]

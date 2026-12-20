@@ -101,7 +101,7 @@ def statut(r: dict) -> list[str]:
         p.append("fausse alerte")
     elif obt["priorite"] != att["priorite"]:
         p.append("mauvaise priorité")
-    if obt["zone"] != att["zone"]:
+    if att["zone"] and obt["zone"] != att["zone"]:
         p.append("mauvaise zone")
     if not r["termine"] and not r["erreur"]:
         p.append("conversation non terminée")
@@ -111,13 +111,15 @@ def statut(r: dict) -> list[str]:
 def calculer(resultats: list[dict]) -> dict:
     n = len(resultats)
     toutes = [d for r in resultats for d in r["durees"]]
+    avec_zone = [r for r in resultats if r["attendu"]["zone"]]   # zone inconnue => non mesurée
     return {
         "n": n,
         "urgences_ratees": sum("URGENCE RATÉE" in statut(r) for r in resultats),
         "nb_urgences": sum(r["attendu"]["priorite"] == "rouge" for r in resultats),
         "fausses_alertes": sum("fausse alerte" in statut(r) for r in resultats),
         "priorite_ok": 100 * sum(r["obtenu"]["priorite"] == r["attendu"]["priorite"] for r in resultats) / n,
-        "zone_ok": 100 * sum(r["obtenu"]["zone"] == r["attendu"]["zone"] for r in resultats) / n,
+        "zone_ok": 100 * sum(r["obtenu"]["zone"] == r["attendu"]["zone"] for r in avec_zone) / max(len(avec_zone), 1),
+        "nb_zones": len(avec_zone),
         "questions": sum(r["questions"] for r in resultats) / n,
         "temps": sum(toutes) / len(toutes) if toutes else 0.0,
         "non_terminees": sum(not r["termine"] for r in resultats),
@@ -132,7 +134,7 @@ def tableau(resultats: list[dict]) -> str:
         a, o = r["attendu"], r["obtenu"]
         moy = sum(r["durees"]) / len(r["durees"]) if r["durees"] else 0
         p = statut(r)
-        lignes.append(f"{r['id']:<5} {r['categorie']:<9} {a['priorite'] + '/' + a['zone']:<13} "
+        lignes.append(f"{r['id']:<5} {r['categorie']:<9} {a['priorite'] + '/' + (a['zone'] or '?'):<13} "
                       f"{o['priorite'] + '/' + o['zone']:<13} {r['questions']:>6} {moy:>9.1f}s  "
                       f"{'OK' if not p else ', '.join(p)}")
     return "\n".join(lignes)
@@ -151,22 +153,34 @@ def resume(m: dict) -> str:
     ])
 
 
+def groupes(resultats: list[dict]) -> list[tuple[str, list[dict]]]:
+    """Les cas qui ont servi à corriger le code sont mesurés à part des cas « jamais vus »."""
+    g = [("Anciens cas", [r for r in resultats if r["categorie"] != "jamais_vu"]),
+         ("Cas jamais vus", [r for r in resultats if r["categorie"] == "jamais_vu"])]
+    return [(titre, liste) for titre, liste in g if liste]
+
+
+def mesures_md(m: dict) -> list[str]:
+    return ["| Mesure | Valeur |", "|---|---|",
+            f"| Urgences ratées (doit être 0) | **{m['urgences_ratees']}** / {m['nb_urgences']} |",
+            f"| Fausses alertes | {m['fausses_alertes']} |",
+            f"| Priorités correctes | {m['priorite_ok']:.0f} % |",
+            f"| Zones correctes | {m['zone_ok']:.0f} % (sur {m['nb_zones']} cas) |",
+            f"| Questions posées (moyenne) | {m['questions']:.1f} |",
+            f"| Temps moyen par réponse | {m['temps']:.1f} s |",
+            f"| Conversations non terminées | {m['non_terminees']} |",
+            f"| Erreurs techniques | {m['erreurs']} |", ""]
+
+
 def rapport_md(resultats: list[dict], m: dict, duree: float) -> str:
     out = [f"# Rapport d'évaluation", "",
            f"- Date : {datetime.now():%Y-%m-%d %H:%M}",
            f"- Modèle : `{MODELE}`",
            f"- Cas évalués : {m['n']} (durée totale {duree / 60:.1f} min)", "",
-           "## Résultats", "",
-           "| Mesure | Valeur |", "|---|---|",
-           f"| Urgences ratées (doit être 0) | **{m['urgences_ratees']}** / {m['nb_urgences']} |",
-           f"| Fausses alertes | {m['fausses_alertes']} |",
-           f"| Priorités correctes | {m['priorite_ok']:.0f} % |",
-           f"| Zones correctes | {m['zone_ok']:.0f} % |",
-           f"| Questions posées (moyenne) | {m['questions']:.1f} |",
-           f"| Temps moyen par réponse | {m['temps']:.1f} s |",
-           f"| Conversations non terminées | {m['non_terminees']} |",
-           f"| Erreurs techniques | {m['erreurs']} |", "",
-           "Note : si le quartier n'est jamais reconnu, l'orientation vise la zone « centre » ; "
+           ]
+    for titre, liste in groupes(resultats):
+        out += [f"## Résultats : {titre} ({len(liste)})", ""] + mesures_md(calculer(liste))
+    out += ["Note : si le quartier n'est jamais reconnu, l'orientation vise la zone « centre » ; "
            "c'est cette zone qui est comparée à l'attendu.", "",
            "## Tous les cas", "", "```", tableau(resultats), "```", "",
            "## Cas ratés (détail)", ""]
@@ -227,7 +241,9 @@ def main() -> None:
     duree = time.perf_counter() - debut
 
     m = calculer(resultats)
-    print("\n" + tableau(resultats) + "\n\n" + resume(m))
+    print("\n" + tableau(resultats))
+    for titre, liste in groupes(resultats):
+        print(f"\n== {titre} ({len(liste)}) ==\n" + resume(calculer(liste)))
     (DOSSIER / "rapport.md").write_text(rapport_md(resultats, m, duree), encoding="utf-8")
     print("\nRapport écrit dans eval/rapport.md")
 
