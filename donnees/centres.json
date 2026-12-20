@@ -2,9 +2,15 @@
   "_note": "DONNÉES FICTIVES pour l'entraînement. À remplacer par de vrais centres avant toute démo publique.",
   "zones": {
     "nord": ["agoe", "agoè", "sogbossito", "legbassito", "togble", "zanguera", "adetikope"],
-    "ouest": ["adidogome", "adidogomé", "djidjole", "djidjolé", "segbe", "sagbado", "avedji"],
-    "centre": ["tokoin", "be", "bè", "kpota", "nyekonakpoe", "nyékonakpoè", "hanoukope", "kodjoviakope", "amoutive", "amoutivé"],
-    "est": ["baguida", "avepozo", "kpogan", "akodessewa", "akodésséwa", "anfame"]
+    "ouest": ["adidogome", "adidogomé", "djidjole", "djidjolé", "segbe", "sagbado", "avedji", "totsi", "agbalepedo"],
+    "centre": ["tokoin", "be", "bè", "kpota", "nyekonakpoe", "nyékonakpoè", "hanoukope", "kodjoviakope", "amoutive", "amoutivé", "gbadago", "be kpota", "zorro bar"],
+    "est": ["baguida", "avepozo", "kpogan", "akodessewa", "akodésséwa", "anfame", "kegue", "hedzranawoe", "adakpame"]
+  },
+  "lieux_connus": {
+    "soted": "centre",
+    "grand marche": "centre",
+    "universite de lome": "centre",
+    "stade de kegue": "est"
   },
   "centres": [
     {"nom": "Centre de santé Nord (fictif)",   "zone": "nord",   "urgences": false, "horaires": "7h-19h", "ouverture": "07:00", "fermeture": "19:00", "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],  "telephone": "+228 00 00 00 01"},

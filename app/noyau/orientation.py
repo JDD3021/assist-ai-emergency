@@ -56,7 +56,16 @@ def chercher_quartier(texte: str | None) -> tuple[str, str] | None:
     On examine TOUS les quartiers et on garde la meilleure correspondance."""
     if not texte:
         return None
-    mots = re.findall(r"[a-z0-9]+", simplifier(texte))
+    simple = simplifier(texte)
+    # 1. lieux connus et noms en plusieurs mots (« grand marché ») : à l'exact, les plus longs d'abord
+    exacts = dict(DONNEES["lieux_connus"])
+    exacts.update({simplifier(n): z for z, noms in DONNEES["zones"].items() for n in noms if " " in n})
+    for nom in sorted(exacts, key=len, reverse=True):
+        vu = re.search(r"\b" + r"[\s-]+".join(nom.split()) + r"\b", simple)
+        if vu:
+            return exacts[nom], vu.group()
+    # 2. un mot à la fois, avec tolérance aux fautes
+    mots = re.findall(r"[a-z0-9]+", simple)
     meilleur, trouve = (0, 0.0), None
     for zone, quartiers in DONNEES["zones"].items():
         for nom in quartiers:

@@ -20,11 +20,10 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.canaux import sms_africastalking, sms_android, telegram_bot, whatsapp_bot  # noqa: E402
 from app.canaux.voix import router as routes_voix  # noqa: E402
-from app.noyau.cerveau import detecter_dangers  # noqa: E402
 from app.noyau.conversation import Conversation  # noqa: E402
-from app.noyau.messages import (ACCUEIL, BOUTONS_REPONSE, FICHE_DEJA_ENREGISTREE, QUESTIONS_FERMEES,  # noqa: E402
-                                SI_AGGRAVATION, signe_de_danger)
-from app.noyau.orientation import DONNEES, message_orientation  # noqa: E402
+from app.noyau.messages import ACCUEIL, BOUTONS  # noqa: E402
+from app.noyau.orientation import DONNEES  # noqa: E402
+from app.noyau.suivi import suite  # noqa: E402
 from app.noyau.stockage import (changer_statut, conversations, enregistrer_fiche, lister_fiches,  # noqa: E402
                                 suivre_avis)  # noqa: E402
 
@@ -70,21 +69,25 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
         print(f"SMS <- {telephone} : {texte}")
         conv = conversations.get(cle)
 
-        # La conversation est finie mais le patient réécrit peu après : on ne recommence PAS à zéro.
-        if conv and conv.termine and time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE:
-            dangers = detecter_dangers(texte)
-            if dangers:
-                reponses = [signe_de_danger(dangers), message_orientation(conv.fiche)]
-            else:
-                reponses = [FICHE_DEJA_ENREGISTREE + " " + message_orientation(conv.fiche), SI_AGGRAVATION]
-            for r in reponses:
-                envoyer(telephone, r)
-            return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": True}
+        dangers, quartier = [], None
+        if conv and conv.termine:          # voir noyau/suivi.py
+            recente = time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE
+            reponses, texte_suivant, dangers = suite(conv, texte, recente)
+            if reponses is not None:
+                for r in reponses:
+                    envoyer(telephone, r)
+                return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": True,
+                        "boutons": BOUTONS.get(reponses[-1], [])}
+            texte = texte_suivant
+            if dangers:                    # urgence : on garde le quartier pour orienter tout de suite
+                quartier = conv.fiche.quartier
 
         nouveau = conv is None or conv.termine
         if nouveau:
             conv = conversations[cle] = Conversation(telephone=telephone)
             suivre_avis(conv, "message", _envoyer_apres_coup(envoyer))
+            conv.dangers |= set(dangers)
+            conv.fiche.quartier = quartier
 
         with conv.verrou:      # l'avis du modèle attend que la réponse normale soit partie
             reponses = conv.repondre(texte)
@@ -92,13 +95,14 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
                 reponses = [ACCUEIL]
             for r in reponses:
                 envoyer(telephone, r)
-            if conv.termine:
+            if conv.termine or conv.alerte_envoyee:     # une urgence va au tableau tout de suite
                 message_rdv = enregistrer_fiche(conv, canal="message")   # alerte le centre + rendez-vous
                 if message_rdv:
                     envoyer(telephone, message_rdv)
                     reponses.append(message_rdv)
+            if conv.termine:
                 fin_conversation[cle] = time.time()
-            boutons = BOUTONS_REPONSE if reponses and reponses[-1] in QUESTIONS_FERMEES else []
+            boutons = BOUTONS.get(reponses[-1], []) if reponses else []
             return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": conv.termine,
                     "boutons": boutons}
 

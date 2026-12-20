@@ -14,9 +14,13 @@ ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?
 QUESTION_DANGER = ("Une question importante : avez-vous du mal à respirer, une douleur à la poitrine, "
                    "avez-vous perdu connaissance, des convulsions ou un saignement abondant ?")
 
+QUESTION_NOUVEAU_PROBLEME = "Est-ce un nouveau problème ?"
+
+AVEC_PLAISIR = "Avec plaisir. Prenez soin de vous."
+
 # Questions à réponse fermée : boutons (WhatsApp, simulateur) ou chiffres (SMS, appel).
-QUESTIONS_FERMEES = (QUESTION_DANGER,)
 BOUTONS_REPONSE = ["Oui", "Non", "Je ne sais pas"]      # 20 caractères maximum par bouton (WhatsApp)
+BOUTONS = {QUESTION_DANGER: BOUTONS_REPONSE, QUESTION_NOUVEAU_PROBLEME: ["Oui", "Non"]}
 CHOIX_CHIFFRES = "Répondez 1 = Oui, 2 = Non, 3 = Je ne sais pas"
 
 ALERTE_ROUGE = f"C'est une urgence. Appelez immédiatement {NUMERO_URGENCE}. Restez auprès de la personne."
@@ -50,7 +54,10 @@ FIN_APPEL = "Au revoir et prenez soin de vous."
 
 def avec_choix_chiffres(texte: str) -> str:
     """Pour les canaux sans boutons : ajoute « Répondez 1 = Oui... » aux questions fermées."""
-    return f"{texte} {CHOIX_CHIFFRES}" if texte in QUESTIONS_FERMEES else texte
+    if texte not in BOUTONS:
+        return texte
+    choix = ", ".join(f"{i} = {titre}" for i, titre in enumerate(BOUTONS[texte], 1))
+    return f"{texte} Répondez {choix}"
 
 
 def signe_de_danger(dangers: list[str]) -> str:
@@ -61,5 +68,5 @@ def signe_de_danger(dangers: list[str]) -> str:
 
 # Phrases dont l'audio est préparé à l'avance.
 PHRASES_FIXES = [ACCUEIL, QUESTION_SYMPTOMES, QUESTION_AGE, QUESTION_DUREE, QUESTION_NOM, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
-                 PRESENTEZ_VOUS,
+                 PRESENTEZ_VOUS, QUESTION_NOUVEAU_PROBLEME, AVEC_PLAISIR,
                  DOUTE_DANGER, FICHE_COMPLETE, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, FIN_APPEL]

@@ -65,6 +65,7 @@ class Conversation:
         self.gravite_modele: str | None = None   # la plus grave vue ; elle ne redescend jamais
         self.verrou = threading.RLock()           # le patient et le modèle modifient la fiche
         self.alerte_envoyee = False
+        self.probleme_en_attente: str | None = None   # message reçu après la fin (voir suivi.py)
         self.numero_fiche: int | None = None      # ligne de la base, une fois enregistrée
         self.sur_avis: Callable[[list[str]], None] | None = None   # prévenu après un avis du modèle
         self.messages_tardifs: list[str] = []

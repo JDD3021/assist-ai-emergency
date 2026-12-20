@@ -20,7 +20,7 @@ from dotenv import load_dotenv
 from fastapi import APIRouter, BackgroundTasks, Query, Request
 from fastapi.responses import PlainTextResponse
 
-from app.noyau.messages import BOUTONS_REPONSE, QUESTIONS_FERMEES
+from app.noyau.messages import BOUTONS
 
 load_dotenv()
 TOKEN = os.getenv("WHATSAPP_TOKEN", "")
@@ -48,14 +48,14 @@ def message_boutons(numero: str, question: str) -> dict:
             "type": "button",
             "body": {"text": question},
             "action": {"buttons": [{"type": "reply", "reply": {"id": f"reponse_{i}", "title": titre}}
-                                   for i, titre in enumerate(BOUTONS_REPONSE, 1)]},
+                                   for i, titre in enumerate(BOUTONS[question], 1)]},
         },
     }
 
 
 def envoyer(numero: str, texte: str) -> None:
     """Avec des boutons pour une question fermée ; en texte simple si l'envoi interactif échoue."""
-    if texte not in QUESTIONS_FERMEES:
+    if texte not in BOUTONS:
         envoyer_message(numero, texte)
         return
     print(f"  WHATSAPP (boutons) -> {numero} : {texte}")
