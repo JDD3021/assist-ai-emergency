@@ -18,7 +18,7 @@ from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
                                 QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
                                 QUESTION_SYMPTOMES)
-from app.noyau.priorite import decider_priorite
+from app.noyau.priorite import decider_priorite, signes_rouges
 from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
@@ -119,6 +119,7 @@ class Conversation:
         f = self.fiche
 
         self.dangers |= set(self._extraire(texte, demande))
+        self.dangers |= set(signes_rouges(self.messages_patient))
         f.signes_de_danger = sorted(self.dangers)
 
         # Alerte déjà donnée : on attendait seulement le quartier.

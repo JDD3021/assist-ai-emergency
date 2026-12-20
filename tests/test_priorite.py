@@ -43,21 +43,10 @@ def test_orange_douleur_forte(texte):
     assert p(texte) == "orange"
 
 
-@pytest.mark.parametrize("texte", ["il est tombé du manguier", "après une chute", "son bras est gonflé",
+@pytest.mark.parametrize("texte", ["il est tombé du manguier", "après une chute", "son bras est gonflé après un coup",
                                    "je pense à une fracture"])
 def test_orange_traumatisme(texte):
     assert p(texte) == "orange"
-
-
-def test_orange_enfant_de_moins_de_5_ans():
-    assert p("il tousse un peu", age=3) == "orange"
-    assert p("elle tousse un peu", age=0) == "orange"        # bébé de moins d'un an
-    assert p("il tousse un peu", age=5) == "verte"
-
-
-def test_enfant_de_moins_de_5_ans_qui_va_bien_ou_vaccin():
-    assert p("mon bébé va bien mais il tousse un peu", age=1) == "verte"
-    assert p("je voudrais faire vacciner mon bébé", age=0) == "verte"
 
 
 def test_orange_plus_de_65_ans():

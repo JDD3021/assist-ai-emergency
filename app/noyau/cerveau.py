@@ -18,7 +18,8 @@ import ollama
 
 from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import NUMERO_URGENCE, QUESTION_DANGER  # noqa: F401 (phrases fixes : messages.py)
-from app.noyau.orientation import message_orientation, simplifier
+from app.noyau.negation import est_nie, morceaux, normaliser
+from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
 
@@ -40,7 +41,8 @@ Réponds uniquement avec le JSON demandé."""
 SIGNES_DANGER = {
     "douleur à la poitrine": ["thoracique", "douleur au coeur", "douleurs au coeur"],
     "difficulté à respirer": ["mal a respirer", "respire mal", "respire difficilement", "difficulte a respirer",
-                              "difficultes a respirer", "peine a respirer", "essouffl", "etouff"],
+                              "difficultes a respirer", "peine a respirer", "essouffl", "etouff",
+                              "gene pour respirer", "gene a respirer", "gene respiratoire", "mal pour respirer"],
     "perte de connaissance": ["perdu connaissance", "perdu la connaissance", "evanou", "inconscient",
                               "dans les pommes"],
     "convulsions": ["convuls", "crise d'epilepsie", "crise d epilepsie"],
@@ -64,19 +66,18 @@ POITRINE_BENIGNE = re.compile(r"encombr|toux|tousse|rhume|bronch")
 # AVANT le filtre des négations, sinon le filtre les ignorerait.
 SIGNES_DANGER_AVEC_NEGATION = {
     "difficulté à respirer": ["arrive pas a respirer", "arrive plus a respirer", "ne respire plus",
-                              "respire presque plus", "respire plus"],
+                              "respire presque plus", "respire plus",
+                              "respire pas bien", "respire pas tres bien"],
     "perte de connaissance": ["ne repond plus", "repond plus", "ne reagit plus"],
 }
 SIGNES_DANGER_AVEC_NEGATION_REGEX = {
     "perte de connaissance": [r"sans\s+(la\s+)?con+aiss"],                   # "il est sans connaissance"
 }
-NEGATIONS = re.compile(r"\b(pas|aucun|aucune|jamais|sans|ni)\b")
+# « pas de douleur à la poitrine » : la plainte est niée, le mot « poitrine » seul ne doit pas alerter.
+PLAINTE_POITRINE_NIEE = re.compile(
+    r"\b(pas|sans|aucune?|ni)\b( \S+){0,2} (douleur|mal|probleme|gene)\w*( \S+){0,3} poitrin")
 
 SIGNE_DECLARE = "signe de danger signalé par le patient"   # un « oui » à la question de danger
-
-
-def _normaliser(texte: str) -> str:
-    return simplifier(texte.replace("’", "'").replace("œ", "oe"))
 
 
 def detecter_dangers(texte: str) -> list[str]:
@@ -86,7 +87,7 @@ def detecter_dangers(texte: str) -> list[str]:
        sont cherchées d'abord, sur tout le texte.
     2. On découpe la phrase en morceaux : virgules, "et", "mais", "juste", "sauf", "seulement"...
        "Non juste des douleurs à la poitrine" -> ["non", "des douleurs à la poitrine"]
-    3. On ignore les morceaux NIÉS : "pas de douleur à la poitrine" ne déclenche rien.
+    3. On ignore ce qui est NIÉ (voir negation.py) : "pas de douleur à la poitrine" ne déclenche rien.
        Attention : "non" seul n'est PAS une négation du morceau (il répond souvent à une
        autre question) : c'est ce bug qui a laissé passer "Non juste des douleurs à la poitrine".
     En cas de doute, on préfère une fausse alerte à une urgence ratée.
@@ -97,24 +98,21 @@ def detecter_dangers(texte: str) -> list[str]:
         if signe not in trouves:
             trouves.append(signe)
 
-    texte = _normaliser(texte.lower())
+    brut = normaliser(texte)
     for signe, expressions in SIGNES_DANGER_AVEC_NEGATION.items():
-        if any(e in texte for e in expressions):
+        if any(e in brut for e in expressions):
             ajouter(signe)
     for signe, motifs in SIGNES_DANGER_AVEC_NEGATION_REGEX.items():
-        if any(re.search(m, texte) for m in motifs):
+        if any(re.search(m, brut) for m in motifs):
             ajouter(signe)
-    morceaux = re.split(r"[,.;!?\n]| et | mais | juste | sauf | seulement | par contre | quand meme ", texte)
-    for morceau in morceaux:
-        if NEGATIONS.search(morceau):
-            continue
-        for signe, expressions in SIGNES_DANGER.items():
-            if any(e in morceau for e in expressions):
+    for morceau in morceaux(texte):
+        for signe in SIGNES_DANGER:
+            motifs = [re.escape(e) for e in SIGNES_DANGER[signe]] + SIGNES_DANGER_REGEX.get(signe, [])
+            if any(not est_nie(morceau, m) for motif in motifs for m in re.finditer(motif, morceau)):
                 ajouter(signe)
-        for signe, motifs in SIGNES_DANGER_REGEX.items():
-            if any(re.search(m, morceau) for m in motifs):
-                ajouter(signe)
-        if MOT_POITRINE.search(morceau) and not POITRINE_BENIGNE.search(texte):
+        mot = MOT_POITRINE.search(morceau)
+        if (mot and not est_nie(morceau, mot) and not PLAINTE_POITRINE_NIEE.search(morceau)
+                and not POITRINE_BENIGNE.search(brut)):
             ajouter("douleur à la poitrine")
     return trouves
 
