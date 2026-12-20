@@ -98,7 +98,7 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
                grossesse avec saignement, même léger, forte douleur, « ça serre » ou contractions ;
                gonflement du visage, des lèvres, de la langue ou de la gorge.
     - orange : au moins un de ces critères : fièvre (aussi « corps chaud », palu, frissons),
-               vomissements ou diarrhée, femme enceinte, douleur forte, traumatisme (tombé, chute,
+               vomissements ou diarrhée, saignement, femme enceinte, douleur forte, traumatisme (tombé, chute,
                fracture), gonflement sans piqûre (cause inconnue) ou après un coup ou un accident,
                bébé de moins d'un an (d'office), enfant de 1 à 5 ans qui
                refuse de manger ou de boire ou qui est mou ou fatigué, âge > 65 ans, durée > 7 jours,
@@ -119,6 +119,8 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
     texte = normaliser(tout)
     if any(present(motif, tout) for motif in _CRITERES_DU_TEXTE.values()):
         return "orange"
+    if present(_SAIGNEMENT, _PRISE_DE_SANG.sub(" ", texte)):
+        return "orange"              # tout saignement ; abondant ou grossesse => déjà « rouge »
     if present(_GONFLEMENT, tout):
         choc = present(_COUP, re.sub(r"tout a coup|d'un coup", " ", texte))
         if choc or not present(_PIQURE, tout):

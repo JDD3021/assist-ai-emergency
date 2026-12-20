@@ -156,3 +156,21 @@ def test_pas_mal_de_veut_dire_beaucoup():
     assert p("je suis enceinte, j'ai pas mal de sang qui coule") == "rouge"
     assert detecter_dangers("il a perdu pas mal de sang")
     assert p("je n'ai pas mal de tête") == "verte"
+
+
+@pytest.mark.parametrize("texte", ["je saigne", "il y a du sang dans ses selles", "mon doigt saigne un peu"])
+def test_tout_saignement_hors_grossesse_orange(texte):
+    assert p(texte) == "orange"
+
+
+@pytest.mark.parametrize("texte", ["je ne saigne pas", "pas de sang", "je viens pour une prise de sang"])
+def test_sans_saignement_reste_verte(texte):
+    assert p(texte) == "verte"
+
+
+def test_saignement_abondant_reste_rouge():
+    assert p("je saigne beaucoup") == "rouge"
+
+
+def test_saigne_pas_beaucoup_veut_dire_un_peu():
+    assert p("je ne saigne pas beaucoup") == "orange"
