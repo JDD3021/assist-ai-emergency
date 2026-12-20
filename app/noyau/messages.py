@@ -18,6 +18,20 @@ QUESTION_NOUVEAU_PROBLEME = "Est-ce un nouveau problème ?"
 
 AVEC_PLAISIR = "Avec plaisir. Prenez soin de vous."
 
+LOCALISATION_RECUE = "Localisation reçue, merci."
+
+TRANSMIS_EQUIPE = "Message transmis à l'équipe soignante. Restez joignable sur ce numéro."
+
+NOTE_AJOUTEE = "Merci, c'est noté sur votre fiche."
+
+# Ne JAMAIS promettre qu'une ambulance ou un véhicule arrive.
+BESOIN_TRANSPORT = ("C'est noté : l'équipe soignante voit que vous avez besoin d'un transport. "
+                    "Je ne peux pas vous promettre qu'un véhicule viendra. N'attendez pas : demandez à "
+                    f"une personne près de vous de vous emmener ou d'appeler {NUMERO_URGENCE}.")
+
+DEMANDE_LOCALISATION = ("Envoyez votre localisation (sur WhatsApp : trombone, puis Localisation) "
+                        "ou un repère précis près de vous.")
+
 # Questions à réponse fermée : boutons (WhatsApp, simulateur) ou chiffres (SMS, appel).
 BOUTONS_REPONSE = ["Oui", "Non", "Je ne sais pas"]      # 20 caractères maximum par bouton (WhatsApp)
 BOUTONS = {QUESTION_DANGER: BOUTONS_REPONSE, QUESTION_NOUVEAU_PROBLEME: ["Oui", "Non"]}
@@ -69,4 +83,5 @@ def signe_de_danger(dangers: list[str]) -> str:
 # Phrases dont l'audio est préparé à l'avance.
 PHRASES_FIXES = [ACCUEIL, QUESTION_SYMPTOMES, QUESTION_AGE, QUESTION_DUREE, QUESTION_NOM, QUESTION_DANGER, ALERTE_ROUGE, QUESTION_QUARTIER, QUARTIER_NON_RECONNU,
                  PRESENTEZ_VOUS, QUESTION_NOUVEAU_PROBLEME, AVEC_PLAISIR,
+                 LOCALISATION_RECUE, TRANSMIS_EQUIPE, NOTE_AJOUTEE, BESOIN_TRANSPORT, DEMANDE_LOCALISATION,
                  DOUTE_DANGER, FICHE_COMPLETE, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, FIN_APPEL]

@@ -23,10 +23,11 @@ from datetime import datetime
 from app.noyau.cerveau import (CONSIGNES, SIGNE_DECLARE, IaTropLente, detecter_dangers, nettoyer,
                                 tour_de_parole)
 from app.noyau.extraction import est_refus, extraire_age, extraire_duree
-from app.noyau.fiche import FicheUrgence, ReponseAgent
-from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, BOUTONS_REPONSE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
+from app.noyau.fiche import CHAMPS_DU_CODE, FicheUrgence, ReponseAgent
+from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, BOUTONS_REPONSE, DOUTE_DANGER, LOCALISATION_RECUE, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
                                 QUESTION_AGE, QUESTION_DANGER, QUESTION_DUREE, QUESTION_NOM, QUESTION_QUARTIER,
                                 QUESTION_SYMPTOMES)
+from app.noyau.transport import demande_transport, reponses_transport
 from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
 from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
@@ -66,6 +67,7 @@ class Conversation:
         self.verrou = threading.RLock()           # le patient et le modèle modifient la fiche
         self.alerte_envoyee = False
         self.probleme_en_attente: str | None = None   # message reçu après la fin (voir suivi.py)
+        self.derniere_question: str | None = None
         self.numero_fiche: int | None = None      # ligne de la base, une fois enregistrée
         self.sur_avis: Callable[[list[str]], None] | None = None   # prévenu après un avis du modèle
         self.messages_tardifs: list[str] = []
@@ -191,9 +193,10 @@ class Conversation:
 
     def _poser(self, champ: str, question: str) -> list[str]:
         self.champ_demande = champ
+        self.derniere_question = question
         reponse = ReponseAgent(message_au_patient=question, fiche=self.fiche, termine=False)
         contenu = reponse.model_dump_json(exclude={"gravite_estimee": True, "raison": True,
-                                                   "fiche": {"gravite_modele", "raison_modele"}})
+                                                   "fiche": set(CHAMPS_DU_CODE)})
         self.historique.append({"role": "assistant", "content": contenu})
         return [question]
 
@@ -201,7 +204,38 @@ class Conversation:
     def repondre(self, texte: str) -> list[str]:
         """Reçoit un message du patient, renvoie la liste des messages à lui envoyer."""
         with self.verrou:
-            return self._repondre(texte)
+            reponses = self._repondre(texte)
+            if reponses and demande_transport(texte):
+                self.fiche.besoin_transport = True
+                # avant le reste : la dernière phrase reste la question (boutons, chiffres)
+                reponses = reponses_transport(self.fiche) + reponses
+            return reponses
+
+    def noter_position(self, position: dict) -> None:
+        """Enregistre la position ; le nom du lieu peut donner le quartier."""
+        with self.verrou:
+            f = self.fiche
+            f.latitude, f.longitude = position["latitude"], position["longitude"]
+            f.lieu, f.lien_carte = position["lieu"], position["lien_carte"]
+            trouve = chercher_quartier(f.lieu) if f.quartier is None else None
+            if trouve:
+                f.quartier = trouve[1]
+            # on sait où est le patient : inutile de redemander le quartier
+            self.tentatives["quartier"] = MAX_TENTATIVES
+
+    def apres_position(self) -> list[str]:
+        """Réponse à un message qui ne contient QUE la position."""
+        with self.verrou:
+            if self.termine:
+                return [LOCALISATION_RECUE]
+            if self.etat == "attente_quartier":
+                self.etat = "termine"
+                return [LOCALISATION_RECUE, message_orientation(self.fiche)]
+            if not self.messages_patient:
+                return [LOCALISATION_RECUE] + self._poser("symptomes", QUESTION_SYMPTOMES)
+            if self.champ_demande == "quartier":
+                return [LOCALISATION_RECUE] + self._question_suivante()
+            return [LOCALISATION_RECUE] + ([self.derniere_question] if self.derniere_question else [])
 
     def _repondre(self, texte: str) -> list[str]:
         texte = texte.strip()
@@ -222,6 +256,7 @@ class Conversation:
         # Alerte déjà donnée : on attendait seulement le quartier.
         if self.etat == "attente_quartier":
             if f.quartier is None:
+                f.notes.append(texte[:300])         # visible au tableau même sans quartier
                 self.tentatives["quartier"] = self.tentatives.get("quartier", 0) + 1
                 if self.tentatives["quartier"] < MAX_TENTATIVES:
                     print("IA : non appelée (urgence)", flush=True)
@@ -247,6 +282,10 @@ class Conversation:
         if demande in ("symptomes", "age", "duree", "quartier") and not self._connu(demande):
             self.tentatives[demande] = self.tentatives.get(demande, 0) + 1
 
+        return self._question_suivante()
+
+    def _question_suivante(self) -> list[str]:
+        f = self.fiche
         # Prochaine question, choisie par le code : symptômes, âge, durée, quartier, danger, nom.
         if not self._clos("symptomes"):
             return self._poser("symptomes", QUESTION_SYMPTOMES)

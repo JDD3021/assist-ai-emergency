@@ -70,7 +70,7 @@ def test_oui_ouvre_une_nouvelle_fiche(dire, oui):
 @pytest.mark.parametrize("non", ["Non", "2", "non merci"])
 def test_non_rappelle_la_fiche(dire, non):
     terminer(dire)
-    dire("c'est où déjà ?")
+    dire("j'ai des boutons")
     r = dire(non)
     assert r["reponses"][0].startswith(FICHE_DEJA_ENREGISTREE) and len(stockage.lister_fiches()) == 1
 

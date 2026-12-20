@@ -21,11 +21,12 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from app.canaux import sms_africastalking, sms_android, telegram_bot, whatsapp_bot  # noqa: E402
 from app.canaux.voix import router as routes_voix  # noqa: E402
 from app.noyau.conversation import Conversation  # noqa: E402
-from app.noyau.messages import ACCUEIL, BOUTONS  # noqa: E402
+from app.noyau.messages import ACCUEIL, BOUTONS, LOCALISATION_RECUE  # noqa: E402
 from app.noyau.orientation import DONNEES  # noqa: E402
+from app.noyau.position import extraire_position  # noqa: E402
 from app.noyau.suivi import suite  # noqa: E402
 from app.noyau.stockage import (changer_statut, conversations, enregistrer_fiche, lister_fiches,  # noqa: E402
-                                suivre_avis)  # noqa: E402
+                                rappeler_equipe, suivre_avis)  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
@@ -35,7 +36,7 @@ app.include_router(routes_voix)
 app.include_router(sms_africastalking.creer_routes(lambda t, x, e: traiter_sms(t, x, e)))
 app.include_router(sms_android.creer_routes(lambda t, x: traiter_sms(t, x, sms_android.envoyer_sms)))
 app.include_router(telegram_bot.creer_routes(lambda i, t, e: traiter_sms(i, t, e)))
-app.include_router(whatsapp_bot.creer_routes(lambda i, t, e: traiter_sms(i, t, e)))
+app.include_router(whatsapp_bot.creer_routes(lambda *a: traiter_sms(*a)))
 
 
 @app.on_event("startup")
@@ -57,7 +58,7 @@ DELAI_NOUVELLE = 30 * 60                     # 30 min : après, un message = nou
 messages_tardifs: dict[str, list[str]] = {}  # alertes arrivées après coup, lues par le simulateur
 
 
-def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
+def traiter_sms(telephone: str, texte: str, envoyer, position: dict | None = None) -> dict:
     """Logique commune à TOUS les canaux texte (SMS, Android, Telegram, WhatsApp).
     `envoyer` est la fonction qui sait envoyer un message avec CE canal.
 
@@ -68,12 +69,27 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
     with verrous.setdefault(cle, threading.Lock()):
         print(f"SMS <- {telephone} : {texte}")
         conv = conversations.get(cle)
+        if position is None:
+            position, texte = extraire_position(texte)
 
         dangers, quartier = [], None
-        if conv and conv.termine:          # voir noyau/suivi.py
-            recente = time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE
-            reponses, texte_suivant, dangers = suite(conv, texte, recente)
+        recente = time.time() - fin_conversation.get(cle, 0) < DELAI_NOUVELLE
+        if conv and conv.termine and (texte or recente):          # voir noyau/suivi.py
+            if position:
+                conv.noter_position(position)
+            notes = len(conv.fiche.notes)
+            if texte:
+                reponses, texte_suivant, dangers = suite(conv, texte, recente)
+            else:
+                reponses, texte_suivant = conv.apres_position(), ""
             if reponses is not None:
+                if position and texte:
+                    reponses = [LOCALISATION_RECUE] + reponses
+                if conv.numero_fiche is not None:           # note, position ou transport
+                    enregistrer_fiche(conv, canal="message")
+                    if conv.fiche.priorite == "rouge" and len(conv.fiche.notes) > notes:
+                        rappeler_equipe(conv.numero_fiche)
+                    fin_conversation[cle] = time.time()
                 for r in reponses:
                     envoyer(telephone, r)
                 return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": True,
@@ -90,12 +106,21 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
             conv.fiche.quartier = quartier
 
         with conv.verrou:      # l'avis du modèle attend que la réponse normale soit partie
-            reponses = conv.repondre(texte)
-            if nouveau and not reponses:
-                reponses = [ACCUEIL]
+            if position:
+                conv.noter_position(position)
+            if position and not texte:
+                reponses = conv.apres_position()
+            else:
+                reponses = conv.repondre(texte)
+                if nouveau and not reponses:
+                    reponses = [ACCUEIL]
+                if position:
+                    reponses = [LOCALISATION_RECUE] + reponses
             for r in reponses:
                 envoyer(telephone, r)
-            if conv.termine or conv.alerte_envoyee:     # une urgence va au tableau tout de suite
+            # une urgence ou un besoin de transport va au tableau tout de suite
+            if (conv.termine or conv.alerte_envoyee or conv.fiche.besoin_transport
+                    or conv.numero_fiche is not None):
                 message_rdv = enregistrer_fiche(conv, canal="message")   # alerte le centre + rendez-vous
                 if message_rdv:
                     envoyer(telephone, message_rdv)

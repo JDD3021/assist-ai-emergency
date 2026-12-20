@@ -108,6 +108,7 @@ def enregistrer(monkeypatch, priorite, moment):
     monkeypatch.setattr(stockage, "heure_actuelle", lambda: moment)
     conv = Conversation()
     conv.fiche = fiche(priorite)
+    conv.etat = "termine"
     message = stockage.enregistrer_fiche(conv, "message")
     [ligne] = stockage.lister_fiches()
     return message, ligne

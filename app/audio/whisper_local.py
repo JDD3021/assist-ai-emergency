@@ -13,10 +13,12 @@ _modele = None
 
 # "Indice" donné à Whisper : les mots qu'il risque d'entendre. Il les reconnaît beaucoup mieux
 # (surtout les noms de quartiers de Lomé, qu'il n'a presque jamais vus).
-VOCABULAIRE = ("Appel au service santé à Lomé, Togo. Quartiers : Agoè, Sogbossito, Légbassito, Togblé, "
-               "Zanguéra, Adidogomé, Djidjolé, Sagbado, Avédji, Tokoin, Bè, Kpota, Nyékonakpoè, Hanoukopé, "
-               "Amoutivé, Baguida, Avépozo, Akodésséwa. Symptômes : fièvre, maux de tête, mal à la poitrine, "
-               "du mal à respirer, nausées, vomissements, j'ai vomi, diarrhée, toux, je tousse beaucoup, forte fièvre, courbatures. J'ai vingt ans, depuis trois jours.")
+# Limite de Whisper : 223 « tokens ». Au-delà, le DÉBUT est coupé sans erreur : mesurer avant d'ajouter.
+VOCABULAIRE = ("Santé à Lomé, Togo. Quartiers : Agoè, Sogbossito, Légbassito, Togblé, Zanguéra, Adidogomé, "
+               "Djidjolé, Sagbado, Avédji, Totsi, Agbalépédo, Tokoin, Gbadago, Bè, Bè Kpota, Nyékonakpoè, "
+               "Hanoukopé, Kodjoviakopé, Amoutivé, Baguida, Avépozo, Akodésséwa, Adakpamé, Kégué, Hédzranawoé, "
+               "Zorro Bar, Soted, Grand marché. Fièvre, mal à la poitrine, du mal à respirer, vomissements, "
+               "diarrhée, toux. J'ai vingt ans, depuis trois jours.")
 
 
 def _charger_modele():

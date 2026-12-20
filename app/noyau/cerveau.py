@@ -18,7 +18,7 @@ import time
 
 import ollama
 
-from app.noyau.fiche import FicheUrgence, ReponseAgent
+from app.noyau.fiche import CHAMPS_DU_CODE, FicheUrgence, ReponseAgent
 from app.noyau.messages import NUMERO_URGENCE, QUESTION_DANGER  # noqa: F401 (phrases fixes : messages.py)
 from app.noyau.negation import est_nie, morceaux, normaliser
 from app.noyau.orientation import message_orientation
@@ -136,7 +136,7 @@ def schema_reponse() -> dict:
     schema["properties"]["gravite_estimee"] = {"type": "string", "enum": ["rouge", "orange", "verte"]}
     schema["properties"]["raison"] = {"type": "string", "maxLength": 200}
     schema["required"] = schema["required"] + ["gravite_estimee", "raison"]
-    for champ in ("gravite_modele", "raison_modele"):     # remplis par le code, pas par le modèle
+    for champ in CHAMPS_DU_CODE:                          # remplis par le code, pas par le modèle
         schema["$defs"]["FicheUrgence"]["properties"].pop(champ, None)
     return schema
 

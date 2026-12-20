@@ -94,4 +94,6 @@ def appel_vocal(
             conversations.pop(cle, None)
             fin_appel = reponses + ([message_rdv.replace("📅 ", "")] if message_rdv else [])
             return xml(fin_appel + [FIN_APPEL], enregistrer=False)
+        if conv.alerte_envoyee or conv.fiche.besoin_transport:     # au tableau sans attendre la fin
+            enregistrer_fiche(conv, canal="voix")
     return xml(reponses, enregistrer=True)

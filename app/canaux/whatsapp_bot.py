@@ -21,6 +21,7 @@ from fastapi import APIRouter, BackgroundTasks, Query, Request
 from fastapi.responses import PlainTextResponse
 
 from app.noyau.messages import BOUTONS
+from app.noyau.position import depuis_whatsapp
 
 load_dotenv()
 TOKEN = os.getenv("WHATSAPP_TOKEN", "")
@@ -131,6 +132,7 @@ def creer_routes(traiter) -> APIRouter:
 
     def traiter_message(message: dict) -> None:
         numero = message["from"]
+        position = None
         en_voix = message.get("type") == "audio"   # le patient parle -> on lui répond aussi à voix haute
         if en_voix:
             from app.audio.transcription import transcrire
@@ -145,6 +147,8 @@ def creer_routes(traiter) -> APIRouter:
             if not texte:
                 envoyer_message(numero, "Je n'ai pas compris. Pouvez-vous répéter ou écrire ?")
                 return
+        elif message.get("type") == "location":
+            position, texte = depuis_whatsapp(message.get("location", {})), ""
         else:
             texte = texte_du_message(message)
             if texte is None:
@@ -156,7 +160,10 @@ def creer_routes(traiter) -> APIRouter:
             envoyer(numero, t)       # un message par phrase, tout de suite
             envoyes.append(t)
 
-        traiter(f"wa:{numero}", texte, envoyer_une_phrase)
+        if position:
+            traiter(f"wa:{numero}", texte, envoyer_une_phrase, position)
+        else:
+            traiter(f"wa:{numero}", texte, envoyer_une_phrase)
         if en_voix:
             envoyer_note_vocale_sure(numero, envoyes)   # puis UNE note vocale pour toutes les phrases
 

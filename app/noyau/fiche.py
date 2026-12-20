@@ -27,6 +27,18 @@ class FicheUrgence(BaseModel):
     # Avis du modèle (filet de sécurité), pour le tableau de bord. Remplis par le code.
     gravite_modele: Optional[str] = None
     raison_modele: Optional[str] = None
+    # Position, notes et transport : remplis par le code.
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    lieu: Optional[str] = None
+    lien_carte: Optional[str] = None
+    notes: list[str] = Field(default_factory=list)
+    besoin_transport: bool = False
+
+
+# Champs que le modèle ne voit pas et ne remplit pas.
+CHAMPS_DU_CODE = ("gravite_modele", "raison_modele", "latitude", "longitude", "lieu", "lien_carte",
+                  "notes", "besoin_transport")
 
 
 class ReponseAgent(BaseModel):
