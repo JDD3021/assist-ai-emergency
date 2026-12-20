@@ -14,7 +14,10 @@
 
 *English: a prototype health triage assistant for Lomé. French-speaking patients use WhatsApp, SMS or voice; fixed rules decide the urgency, and a local model only listens. Documentation is in French.*
 
-<!-- [AJOUTER VIDÉO] -->
+<p>
+  <a href="docs/demo-whatsapp.mp4"><img src="docs/demo-whatsapp.gif" width="300" alt="Démonstration : une note vocale sur WhatsApp, puis les réponses de l'assistant"></a><br>
+  <em>Démonstration (aperçu accéléré, sans le son). Cliquez sur l'image pour la <a href="docs/demo-whatsapp.mp4">vidéo avec le son</a> (38 s).</em>
+</p>
 
 ## Le problème
 

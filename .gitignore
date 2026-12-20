@@ -11,3 +11,5 @@ voix/
 *.onnx
 fiche_patient.json
 .github/modernize/
+# vidéo d'origine : montre l'adresse du tunnel et un lieu précis
+docs/demo-whatsapp-floutee.mp4
