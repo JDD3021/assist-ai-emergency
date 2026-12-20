@@ -2,21 +2,27 @@
 
 Pas d'IA ici : de la logique Python simple, prévisible et testable.
 1. On trouve la ZONE du patient à partir de son quartier.
-2. On choisit un centre dans cette zone selon la PRIORITÉ :
-   - rouge  -> obligatoirement un centre AVEC urgences
-   - orange -> un centre avec urgences si possible, sinon un centre de santé
-   - verte  -> un centre de santé de quartier (on désengorge les urgences)
+2. On choisit un centre selon la PRIORITÉ et l'HEURE (voir les horaires dans centres.json) :
+   - rouge  -> un centre avec urgences ouvert 24h/24
+   - orange -> un centre ouvert maintenant, sinon l'hôpital 24h/24 le plus proche
+   - verte  -> un centre de santé de quartier ouvert, sinon celui de la zone avec son heure d'ouverture
 3. Si la zone n'a pas le bon centre, on cherche dans les zones voisines.
 """
 import difflib
 import json
 import re
 import unicodedata
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.noyau.fiche import FicheUrgence
 
 DONNEES = json.loads((Path(__file__).resolve().parents[2] / "donnees" / "centres.json").read_text(encoding="utf-8"))
+
+
+# Le Togo est à UTC+0 toute l'année (pas d'heure d'été). Déclaré ici : Windows n'a pas la base des fuseaux.
+FUSEAU = timezone(timedelta(0), "Africa/Lome")
+JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
 
 
 def simplifier(texte: str) -> str:
@@ -74,24 +80,75 @@ def convient(centre: dict, priorite: str) -> bool:
     return True  # orange : tout centre convient
 
 
-def orienter(fiche: FicheUrgence) -> dict | None:
-    """Renvoie le centre conseillé, ou None si on ne trouve rien."""
+def heure_actuelle() -> datetime:
+    return datetime.now(FUSEAU)
+
+
+def _minutes(heure: str) -> int:
+    h, m = heure.split(":")
+    return int(h) * 60 + int(m)
+
+
+def toujours_ouvert(centre: dict) -> bool:
+    return (_minutes(centre["ouverture"]), _minutes(centre["fermeture"]), len(centre["jours"])) == (0, 1440, 7)
+
+
+def est_ouvert(centre: dict, maintenant: datetime) -> bool:
+    instant = maintenant.hour * 60 + maintenant.minute
+    return (JOURS[maintenant.weekday()] in centre["jours"]
+            and _minutes(centre["ouverture"]) <= instant < _minutes(centre["fermeture"]))
+
+
+def prochaine_ouverture(centre: dict, maintenant: datetime) -> datetime:
+    """Le prochain moment où un centre FERMÉ ouvre ses portes."""
+    for ecart in range(8):
+        jour = maintenant + timedelta(days=ecart)
+        ouverture = jour.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(
+            minutes=_minutes(centre["ouverture"]))
+        if JOURS[jour.weekday()] in centre["jours"] and ouverture > maintenant:
+            return ouverture
+    raise ValueError(f"{centre['nom']} n'ouvre aucun jour")
+
+
+def _heure(moment: str) -> str:
+    """'07:00' -> '7h', '18:30' -> '18h30'."""
+    h, m = moment.split(":")
+    return f"{int(h)}h" + ("" if m == "00" else m)
+
+
+def etat_du_centre(centre: dict, maintenant: datetime) -> str:
+    if toujours_ouvert(centre):
+        return "ouvert maintenant, 24h/24"
+    if est_ouvert(centre, maintenant):
+        return f"ouvert maintenant, ferme à {_heure(centre['fermeture'])}"
+    ouverture = prochaine_ouverture(centre, maintenant)
+    ecart = (ouverture.date() - maintenant.date()).days
+    jour = {0: "aujourd'hui", 1: "demain"}.get(ecart, JOURS[ouverture.weekday()])
+    return f"fermé, ouvre {jour} à {_heure(centre['ouverture'])}"
+
+
+def orienter(fiche: FicheUrgence, maintenant: datetime | None = None) -> dict | None:
+    """Renvoie le centre conseillé à l'heure `maintenant` (heure de Lomé), ou None."""
+    maintenant = maintenant or heure_actuelle()
     zone = trouver_zone(fiche.quartier) or "centre"  # quartier inconnu : on vise le centre-ville
-    zones_a_essayer = [zone] + DONNEES["voisines"][zone]
-    centres = DONNEES["centres"]
+    # du plus proche au plus loin : la zone, puis les zones voisines
+    proches = [c for z in [zone] + DONNEES["voisines"][zone] for c in DONNEES["centres"] if c["zone"] == z]
+    if fiche.priorite == "rouge":
+        return next((c for c in proches if c["urgences"] and toujours_ouvert(c)), None)
     if fiche.priorite == "orange":
-        # orange : on préfère un centre avec urgences dans la zone, sinon n'importe lequel
-        centres = sorted(centres, key=lambda c: not c["urgences"])
-    for z in zones_a_essayer:
-        for centre in centres:
-            if centre["zone"] == z and convient(centre, fiche.priorite):
-                return centre
-    return None
+        for z in [zone] + DONNEES["voisines"][zone]:
+            ouverts = [c for c in proches if c["zone"] == z and est_ouvert(c, maintenant)]
+            if ouverts:
+                return sorted(ouverts, key=lambda c: not c["urgences"])[0]   # urgences d'abord
+        return next((c for c in proches if c["urgences"] and toujours_ouvert(c)), None)
+    de_quartier = [c for c in proches if convient(c, fiche.priorite)]        # on désengorge les urgences
+    return next((c for c in de_quartier if est_ouvert(c, maintenant)), de_quartier[0] if de_quartier else None)
 
 
-def message_orientation(fiche: FicheUrgence) -> str:
-    centre = orienter(fiche)
+def message_orientation(fiche: FicheUrgence, maintenant: datetime | None = None) -> str:
+    maintenant = maintenant or heure_actuelle()
+    centre = orienter(fiche, maintenant)
     if centre is None:
         return "Nous n'avons pas trouvé de centre adapté. Un soignant va vous rappeler."
-    return (f"Rendez-vous à : {centre['nom']} ({centre['horaires']}). "
+    return (f"Rendez-vous à : {centre['nom']} ({etat_du_centre(centre, maintenant)}). "
             f"Téléphone : {centre['telephone']}.")

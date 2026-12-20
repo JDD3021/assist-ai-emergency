@@ -12,7 +12,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from app.noyau.conversation import Conversation
-from app.noyau.orientation import orienter
+from app.noyau.orientation import (JOURS, _minutes, est_ouvert, heure_actuelle, orienter,
+                                   prochaine_ouverture, toujours_ouvert)
 
 conversations: dict[str, Conversation] = {}   # conversations en cours, clé = canal:numéro
 
@@ -35,20 +36,32 @@ if "raison_modele" not in {c["name"] for c in _db.execute("PRAGMA table_info(fic
     _db.execute("ALTER TABLE fiches ADD COLUMN raison_modele TEXT")     # base créée avant
 _db.commit()
 
-JOURS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
+# Consultations sur rendez-vous d'un hôpital 24h/24 : en journée seulement.
+JOURNEE_HOPITAL = (8 * 60, 17 * 60)
 
 
-def _prochain_creneau(centre: str) -> datetime:
-    """Premier créneau libre de 30 min, à partir de demain 8h, jusqu'à 17h, pour ce centre."""
-    jour = (datetime.now() + timedelta(days=1)).replace(hour=8, minute=0, second=0, microsecond=0)
+def _prochain_creneau(centre: dict, maintenant: datetime) -> datetime:
+    """Premier créneau libre de 30 min pendant les horaires du centre.
+    Centre ouvert : à partir de demain. Centre fermé : dès sa prochaine ouverture."""
+    maintenant = maintenant.replace(tzinfo=None)
+    if toujours_ouvert(centre):
+        debut, fin = JOURNEE_HOPITAL
+    else:
+        debut, fin = _minutes(centre["ouverture"]), _minutes(centre["fermeture"])
+    if est_ouvert(centre, maintenant):
+        depuis = maintenant.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    else:
+        depuis = prochaine_ouverture(centre, maintenant)
     pris = {r["rendez_vous"] for r in _db.execute(
-        "SELECT rendez_vous FROM fiches WHERE centre = ? AND rendez_vous IS NOT NULL", (centre,))}
-    creneau = jour
-    while creneau.isoformat(timespec="minutes") in pris:
-        creneau += timedelta(minutes=30)
-        if creneau.hour >= 17:   # journée pleine : jour suivant
-            creneau = (creneau + timedelta(days=1)).replace(hour=8, minute=0)
-    return creneau
+        "SELECT rendez_vous FROM fiches WHERE centre = ? AND rendez_vous IS NOT NULL", (centre["nom"],))}
+    jour = depuis.replace(hour=0, minute=0, second=0, microsecond=0)
+    while True:
+        if JOURS[jour.weekday()] in centre["jours"]:
+            for minute in range(debut, fin, 30):
+                creneau = jour + timedelta(minutes=minute)
+                if creneau >= depuis and creneau.isoformat(timespec="minutes") not in pris:
+                    return creneau
+        jour += timedelta(days=1)
 
 
 def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
@@ -57,13 +70,14 @@ def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
     Renvoie le message de rendez-vous à envoyer au patient (None pour une urgence :
     le patient doit y aller TOUT DE SUITE, pas demain)."""
     f = conv.fiche
-    centre = orienter(f) or {}
+    maintenant = heure_actuelle()
+    centre = orienter(f, maintenant) or {}
     if conv.numero_fiche is not None:
         _mettre_a_jour(conv.numero_fiche, f, centre)
         return None
     rdv = None
     if f.priorite != "rouge" and centre:
-        rdv = _prochain_creneau(centre["nom"])
+        rdv = _prochain_creneau(centre, maintenant)
     with _verrou:
         cur = _db.execute(
             "INSERT INTO fiches (recu_le, telephone, canal, nom, age, symptomes, debut_symptomes, "

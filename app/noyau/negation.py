@@ -23,8 +23,8 @@ _REMPLACEMENTS = [
     (re.compile(r"\bpas normale?\b"), "anormal"),
     # « pas mal de sang » veut dire « beaucoup » (« pas mal de tête » reste une négation)
     (re.compile(r"\bpas mal (de |d')(?=sang|fievre|vomi|diarrh)"), "beaucoup de "),
-    # « je ne saigne pas » : la négation suit le verbe (mais « saigne pas beaucoup » = un peu)
-    (re.compile(r"\b(saigne(?:nt)?) (pas|plus)\b(?! (beaucoup|bcp|trop|tres|mal)\b)"), r"pas \1"),
+    # « je ne saigne pas », « il ne vomit pas » : la négation suit le verbe (mais « saigne pas beaucoup » = un peu)
+    (re.compile(r"\b(saigne(?:nt)?|vomit|vomissent) (pas|plus)\b(?! (beaucoup|bcp|trop|tres|mal)\b)"), r"pas \1"),
     # atténuations
     (re.compile(r"\bpas (tres |trop |si )?forte?s?\b"), "leger"),
     (re.compile(r"\bpas (bcp|beaucoup|trop|tres)\b"), "peu"),

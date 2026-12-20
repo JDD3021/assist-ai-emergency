@@ -57,6 +57,12 @@ _BRULURE_GRAVE = (r"etendue|(grande|grosse|large) brulure|partout|tout (le|son) 
 _VISITE = re.compile(r"vaccin|(visite|consultation) de controle|\bpesee\b")
 _PLAINTE_BEBE = (r"pleure|\bnez\b|respire|malade|chaud|chauffe|diarrh|vomi|\btou(x|sse)|rhume|fievre|"
                  r"bouton|\bmal\b|refuse|\bmou\b|fatigu|gonfl|sang|saign|brul|tomb")
+# Chute, ou coup à la tête, suivi de somnolence ou de vomissements. (« tombé malade » n'est pas une chute.)
+_CHOC = (r"\btomb(e|ee|es|er)\b(?! (malade|enceinte|amoureu\w*|de sommeil))|\bchute\b|"
+         r"\b(coup|choc)\b( [\w']+){0,3}? (tete|crane)|"
+         r"\b(cogne|tape|frappe)\w*( [\w']+){0,3}? (tete|crane)")
+_SUITE_DE_CHOC = (r"dort (beaucoup|trop|tout le temps|sans arret)|somnol|vomi|"
+                  r"reveille (pas|plus|mal|difficilement|peu bien)|(mal|difficile) a (se )?reveiller")
 # Détresse : alerte immédiate, sauf si le message permet d'écarter le danger.
 _DETRESSE = (r"au secours|aide[zr][ -]moi|\ba l'aide\b(?! d)|\burgences?\b|\b(il|elle) va mourir|"
              r"\bvene[zs] vite\b|\bvite (svp|s'il (vous|te) plait)")
@@ -103,6 +109,8 @@ def signes_rouges(textes: Iterable[str] | str, age: int | None = None) -> list[s
         trouves.append("appel à l'aide")
     if present(_SERPENT, tout) and present(_MORSURE, tout):
         trouves.append("morsure de serpent")
+    if present(_CHOC, tout) and present(_SUITE_DE_CHOC, tout):
+        trouves.append("choc avec somnolence ou vomissements")
     if present(_INGESTION, tout):
         trouves.append("produit ou médicament avalé")
     if present(_CONFUSION, tout):
@@ -136,6 +144,7 @@ def decider_priorite(textes: Iterable[str] | str, age: int | None, duree: str | 
     """Renvoie "rouge", "orange" ou "verte".
 
     RÈGLES INDICATIVES, À VALIDER PAR UN SOIGNANT.
+    - rouge  : chute ou coup à la tête puis somnolence, réveil difficile ou vomissements ;
     - rouge  : morsure de serpent ; produit ou médicament avalé ; confusion ; diabétique avec
                malaise, sueurs ou confusion ; brûlure étendue, au visage ou avant 5 ans ;
     - rouge  : un signe de danger (trouvé par mots-clés ou par un « oui ») ; un appel à l'aide
