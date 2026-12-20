@@ -229,7 +229,7 @@ site/            page de présentation
 
 ## Inspiration
 
-Ce projet est inspiré de [**Vitamin Bob**](https://github.com/rzrizaldy/vitamin-bob), gagnant du Hack-Nation (volet santé, *Small AI for Development*), publié par [Rizaldy](https://github.com/rzrizaldy) avec Egshiglen, Meet et Yusril.
+Ce projet est inspiré de [**Vitamin Bob**](https://github.com/rzrizaldy/vitamin-bob), présenté au Hack-Nation (volet santé, *Small AI for Development*), publié par [Rizaldy](https://github.com/rzrizaldy) avec Egshiglen, Meet et Yusril.
 
 - **Ce que nous avons repris :** l'idée d'un premier tri sur le téléphone que les gens ont déjà, et le principe **« les règles décident, pas l'IA »**.
 - **Ce qui est différent :** Vitamin Bob rappelle le patient après un appel manqué, en hindi et en gujarati, avec Gemma 4. Ici, tout part de WhatsApp (texte et notes vocales), pour Lomé, en français.
