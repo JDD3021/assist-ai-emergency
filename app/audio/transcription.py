@@ -23,7 +23,7 @@ def precharger() -> None:
 
 
 def transcrire(chemin_audio: str) -> Transcription:
-    if os.getenv("TRANSCRIPTION_MOTEUR", "whisper").strip().lower() == "api":
+    if (os.getenv("TRANSCRIPTION_MOTEUR") or "whisper").strip().lower() == "api":
         try:
             return api_externe.transcrire(chemin_audio)
         except Exception as e:

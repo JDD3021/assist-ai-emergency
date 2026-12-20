@@ -15,7 +15,7 @@ import tempfile
 
 from app.audio import piper_tts
 
-DOSSIER_CACHE = os.getenv("SYNTHESE_CACHE", "audio_cache")
+DOSSIER_CACHE = os.getenv("SYNTHESE_CACHE") or "audio_cache"
 
 
 def _phrases_fixes() -> list[str]:
@@ -54,7 +54,7 @@ def _encoder_ogg_opus(chemins_wav: list[str], chemin_ogg: str) -> None:
 
 def _wav_pour(texte: str) -> tuple[str, bool]:
     """Renvoie (chemin du WAV, est_dans_le_cache). Les phrases fixes ne sont synthétisées qu'une fois."""
-    moteur = MOTEURS[os.getenv("SYNTHESE_MOTEUR", "piper").strip().lower()]
+    moteur = MOTEURS[(os.getenv("SYNTHESE_MOTEUR") or "piper").strip().lower()]
     fixe = texte in _phrases_fixes()
     if fixe:
         os.makedirs(DOSSIER_CACHE, exist_ok=True)

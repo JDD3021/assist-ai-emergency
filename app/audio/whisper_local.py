@@ -8,7 +8,7 @@ import os
 from app.audio.modele import Transcription
 
 # "base" = rapide et léger (~150 Mo). "small" = plus précis mais plus lent.
-WHISPER_MODELE = os.getenv("WHISPER_MODELE", "base")
+WHISPER_MODELE = os.getenv("WHISPER_MODELE") or "base"
 _modele = None
 
 # "Indice" donné à Whisper : les mots qu'il risque d'entendre. Il les reconnaît beaucoup mieux

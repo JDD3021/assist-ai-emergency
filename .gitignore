@@ -8,3 +8,6 @@ ngrok.exe
 .pytest_cache/
 audio_cache/
 voix/
+*.onnx
+fiche_patient.json
+.github/modernize/

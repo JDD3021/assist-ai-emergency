@@ -18,7 +18,7 @@ def _charger_voix():
     global _voix
     if _voix is None:
         from piper import PiperVoice
-        chemin = os.getenv("PIPER_VOIX", VOIX_PAR_DEFAUT)
+        chemin = os.getenv("PIPER_VOIX") or VOIX_PAR_DEFAUT
         if not os.path.exists(chemin):
             raise FileNotFoundError(f"Voix Piper introuvable : {chemin} (voir app/audio/piper_tts.py)")
         print(f"Chargement de la voix Piper ({chemin})...")

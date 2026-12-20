@@ -19,9 +19,9 @@ import ollama
 from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.orientation import message_orientation
 
-MODELE = os.getenv("MODELE", "gemma3:4b")
+MODELE = os.getenv("MODELE") or "gemma3:4b"
 # Pour les tests : mets ici TON numéro (le "soignant de garde").
-NUMERO_URGENCE = os.getenv("NUMERO_URGENCE", "le numéro d'urgence local")
+NUMERO_URGENCE = os.getenv("NUMERO_URGENCE") or "le numéro d'urgence local"
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,

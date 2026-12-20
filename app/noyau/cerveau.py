@@ -23,9 +23,9 @@ from app.noyau.messages import NUMERO_URGENCE, QUESTION_DANGER  # noqa: F401 (ph
 from app.noyau.negation import est_nie, morceaux, normaliser
 from app.noyau.orientation import message_orientation
 
-MODELE = os.getenv("MODELE", "gemma3:4b")
+MODELE = os.getenv("MODELE") or "gemma3:4b"
 # Le modèle tourne en arrière-plan : le patient ne l'attend pas. Au-delà, on abandonne son avis.
-IA_TIMEOUT_FOND = float(os.getenv("IA_TIMEOUT_FOND", "60"))
+IA_TIMEOUT_FOND = float(os.getenv("IA_TIMEOUT_FOND") or "60")
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,

@@ -7,7 +7,7 @@ préparé à l'avance (cache de synthese.py).
 import os
 
 # Pour les tests : mets ici TON numéro (le "soignant de garde").
-NUMERO_URGENCE = os.getenv("NUMERO_URGENCE", "le numéro d'urgence local")
+NUMERO_URGENCE = os.getenv("NUMERO_URGENCE") or "le numéro d'urgence local"
 
 ACCUEIL = "Bonjour, ici le service d'accueil santé. Qu'est-ce qui vous arrive ?"
 
