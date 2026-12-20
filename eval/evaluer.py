@@ -128,13 +128,13 @@ def calculer(resultats: list[dict]) -> dict:
 
 
 def tableau(resultats: list[dict]) -> str:
-    lignes = [f"{'Cas':<5} {'Catégorie':<9} {'Attendu':<13} {'Obtenu':<13} {'Quest.':>6} {'Temps/rép.':>10}  Résultat",
-              "-" * 82]
+    lignes = [f"{'Cas':<5} {'Catégorie':<11} {'Attendu':<13} {'Obtenu':<13} {'Quest.':>6} {'Temps/rép.':>10}  Résultat",
+              "-" * 84]
     for r in resultats:
         a, o = r["attendu"], r["obtenu"]
         moy = sum(r["durees"]) / len(r["durees"]) if r["durees"] else 0
         p = statut(r)
-        lignes.append(f"{r['id']:<5} {r['categorie']:<9} {a['priorite'] + '/' + (a['zone'] or '?'):<13} "
+        lignes.append(f"{r['id']:<5} {r['categorie']:<11} {a['priorite'] + '/' + (a['zone'] or '?'):<13} "
                       f"{o['priorite'] + '/' + o['zone']:<13} {r['questions']:>6} {moy:>9.1f}s  "
                       f"{'OK' if not p else ', '.join(p)}")
     return "\n".join(lignes)
@@ -154,9 +154,10 @@ def resume(m: dict) -> str:
 
 
 def groupes(resultats: list[dict]) -> list[tuple[str, list[dict]]]:
-    """Les cas qui ont servi à corriger le code sont mesurés à part des cas « jamais vus »."""
-    g = [("Anciens cas", [r for r in resultats if r["categorie"] != "jamais_vu"]),
-         ("Cas jamais vus", [r for r in resultats if r["categorie"] == "jamais_vu"])]
+    """Mesure à part les cas qui ont servi à corriger le code et ceux « jamais vus »."""
+    par_categorie = {"jamais_vu_1": "N01-N10 (corrigés depuis)", "jamais_vu_2": "N11-N20 (jamais vus)"}
+    g = [("Anciens cas", [r for r in resultats if r["categorie"] not in par_categorie])]
+    g += [(titre, [r for r in resultats if r["categorie"] == cat]) for cat, titre in par_categorie.items()]
     return [(titre, liste) for titre, liste in g if liste]
 
 
