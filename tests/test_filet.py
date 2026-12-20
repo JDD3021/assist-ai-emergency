@@ -138,9 +138,9 @@ def test_schema_et_delai_ollama(monkeypatch):
         delais.append(k["timeout"])
         return SimpleNamespace(chat=lent)
     monkeypatch.setattr(cerveau.ollama, "Client", client)
-    with pytest.raises(ReadTimeout):
+    with pytest.raises(cerveau.IaTropLente):
         cerveau.tour_de_parole([])
-    assert len(essais) == 1 and delais == [cerveau.DELAI_MODELE]   # trop lent : pas de nouvel essai
+    assert len(essais) == 1 and delais[0] <= cerveau.IA_TIMEOUT     # trop lent : pas de nouvel essai
 
 
 # 6. Attendus décidés

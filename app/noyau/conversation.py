@@ -11,9 +11,11 @@ Le principe : LE CODE DÉCIDE, le modèle propose.
   baisser. S'il tombe en panne, la conversation continue avec les règles seules.
 """
 import re
+import time
 from datetime import datetime
 
-from app.noyau.cerveau import CONSIGNES, SIGNE_DECLARE, detecter_dangers, nettoyer, tour_de_parole
+from app.noyau.cerveau import (CONSIGNES, SIGNE_DECLARE, IaTropLente, detecter_dangers, nettoyer,
+                                tour_de_parole)
 from app.noyau.extraction import est_refus, extraire_age, extraire_duree
 from app.noyau.fiche import FicheUrgence, ReponseAgent
 from app.noyau.messages import (ACCUEIL, ALERTE_ROUGE, DOUTE_DANGER, FICHE_COMPLETE, QUARTIER_NON_RECONNU,
@@ -23,8 +25,13 @@ from app.noyau.priorite import decider_priorite, la_plus_grave, signes_rouges
 from app.noyau.orientation import chercher_quartier, message_orientation, simplifier
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
+MOTS_REPONSE_COURTE = 6   # au-delà, la réponse ajoute une description : le modèle la lit
 _OUI = re.compile(r"^\s*(oui|ouais|yes|si)\b")
 _PAS_DE_NOM = re.compile(r"^\s*(non|nan|aucun|rien|je prefere pas|pas de nom)\b")
+
+
+def _secondes(duree: float) -> str:
+    return f"{duree:.1f} s".replace(".", ",")
 
 
 class Conversation:
@@ -85,15 +92,21 @@ class Conversation:
     def _resumer_avec_le_modele(self, texte: str) -> None:
         """Le modèle propose : symptômes et nom. Il ne décide ni du danger, ni du quartier, ni de la
         priorité. S'il échoue (même après un nouvel essai), on continue sans lui."""
+        debut = time.monotonic()
         try:
             reponse = tour_de_parole(self.historique)
             proposition = nettoyer(reponse.fiche)
         except Exception as erreur:
             self.modele_disponible = False
-            print(f"  (modèle indisponible, on continue sans lui : {type(erreur).__name__})")
+            duree = time.monotonic() - debut
+            if isinstance(erreur, IaTropLente):
+                print(f"IA : abandon après {duree:.0f} s (plan B)", flush=True)
+            else:
+                print(f"IA : erreur {type(erreur).__name__} après {_secondes(duree)} (plan B)", flush=True)
             if not self.fiche.symptomes:
                 self.fiche.symptomes = [texte[:200]]   # le premier message décrit le problème
             return
+        print(f"IA : {_secondes(time.monotonic() - debut)}", flush=True)
         gravite = reponse.gravite_estimee
         if gravite and (self.gravite_modele is None
                         or la_plus_grave(self.gravite_modele, gravite) != self.gravite_modele):
@@ -149,15 +162,23 @@ class Conversation:
             if f.quartier is None:
                 self.tentatives["quartier"] = self.tentatives.get("quartier", 0) + 1
                 if self.tentatives["quartier"] < MAX_TENTATIVES:
+                    print("IA : non appelée (urgence)", flush=True)
                     return self._poser("quartier", QUARTIER_NON_RECONNU)
             self.etat = "termine"
+            print("IA : non appelée (urgence)", flush=True)
             return [message_orientation(f)]
 
         # Urgence : le modèle n'est PAS consulté (on ne fait pas attendre un patient en danger).
         if self.dangers:
+            print("IA : non appelée (urgence)", flush=True)
             return self._alerter(texte)
 
-        self._resumer_avec_le_modele(texte)
+        # Le modèle ne lit que les descriptions libres. Une réponse courte à une question précise
+        # (âge, durée, quartier, danger, nom) est entièrement traitée par le code.
+        if demande in (None, "symptomes") or len(texte.split()) > MOTS_REPONSE_COURTE:
+            self._resumer_avec_le_modele(texte)
+        else:
+            print("IA : non appelée (les règles suffisent)", flush=True)
         f.priorite = self._calculer_priorite()
         if f.priorite == "rouge":             # le modèle voit une urgence que les règles ignorent
             return self._alerter(texte)

@@ -13,6 +13,8 @@ Principe : le modèle propose, le code décide.
 import json
 import os
 import re
+import threading
+import time
 
 import ollama
 
@@ -22,7 +24,7 @@ from app.noyau.negation import est_nie, morceaux, normaliser
 from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
-DELAI_MODELE = float(os.getenv("DELAI_MODELE", "60"))   # secondes ; au-delà, les règles seules
+IA_TIMEOUT = float(os.getenv("IA_TIMEOUT", "6"))   # secondes ; au-delà, plan B (règles seules)
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,
@@ -138,27 +140,56 @@ def schema_reponse() -> dict:
     return schema
 
 
+class IaTropLente(TimeoutError):
+    """Le modèle n'a pas répondu dans le temps imparti."""
+
+
+def _appeler_avec_limite(historique: list[dict], limite: float):
+    """ollama.chat, abandonné au bout de `limite` secondes quoi qu'il arrive.
+    Le délai du client ferme aussi la connexion : Ollama arrête alors de générer."""
+    resultat: list = []
+
+    def appel() -> None:
+        try:
+            resultat.append(ollama.Client(timeout=limite).chat(
+                model=MODELE,
+                messages=historique,
+                format=schema_reponse(),                   # <- la sortie structurée
+                options={"temperature": 0,                 # réponses plus stables
+                         "repeat_penalty": 1.15,           # évite que le modèle boucle
+                         "num_predict": 400},              # réponse courte : jamais de texte sans fin
+                keep_alive="30m",                          # garde le modèle en mémoire
+            ))
+        except Exception as erreur:
+            resultat.append(erreur)
+
+    fil = threading.Thread(target=appel, daemon=True)
+    fil.start()
+    fil.join(limite)
+    if not resultat or "Timeout" in type(resultat[0]).__name__:
+        raise IaTropLente()
+    if isinstance(resultat[0], Exception):
+        raise resultat[0]
+    return resultat[0]
+
+
 def tour_de_parole(historique: list[dict]) -> ReponseAgent:
     """Envoie toute la conversation au modèle et récupère une réponse structurée.
     En cas d'erreur (ex. « token repeat limit »), on réessaie UNE fois ; sinon l'erreur remonte
-    et Conversation continue sans le modèle. Pas de nouvel essai si le modèle est trop lent."""
-    derniere_erreur = None
+    et Conversation continue sans le modèle. Les deux essais PARTAGENT le même délai IA_TIMEOUT."""
+    echeance = time.monotonic() + IA_TIMEOUT
+    derniere_erreur: Exception = IaTropLente()
     for _ in range(2):
+        reste = echeance - time.monotonic()
+        if reste <= 0:
+            break
         try:
-            reponse = ollama.Client(timeout=DELAI_MODELE).chat(
-                model=MODELE,
-                messages=historique,
-                format=schema_reponse(),  # <- la sortie structurée
-                options={"temperature": 0,                # réponses plus stables
-                         "repeat_penalty": 1.15,          # évite que le modèle boucle
-                         "num_predict": 400},             # réponse courte : jamais de texte sans fin
-                keep_alive="30m",                         # garde le modèle en mémoire
-            )
+            reponse = _appeler_avec_limite(historique, reste)
             return ReponseAgent.model_validate_json(reponse.message.content)
+        except IaTropLente:
+            raise
         except Exception as erreur:
             derniere_erreur = erreur
-            if "Timeout" in type(erreur).__name__:
-                break
     raise derniere_erreur
 
 
