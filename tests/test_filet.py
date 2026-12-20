@@ -7,7 +7,7 @@ import pytest
 from app.noyau import cerveau, conversation as conv_mod
 from app.noyau.cerveau import detecter_dangers
 from app.noyau.fiche import FicheUrgence, ReponseAgent
-from app.noyau.messages import ALERTE_ROUGE, QUESTION_QUARTIER
+from app.noyau.messages import ALERTE_ROUGE, QUESTION_AGE, QUESTION_QUARTIER
 from app.noyau.priorite import decider_priorite, la_plus_grave
 
 
@@ -100,7 +100,9 @@ def modele(monkeypatch, *avis):
 def test_le_modele_aggrave_et_alerte(monkeypatch):
     modele(monkeypatch, ("rouge", "raison du modèle"))
     c = conv_mod.Conversation()
-    assert c.repondre("j'ai le nez qui coule") == [ALERTE_ROUGE, QUESTION_QUARTIER]
+    assert c.repondre("j'ai le nez qui coule") == [QUESTION_AGE]      # réponse sans attendre
+    tardifs = c.attendre_modele()
+    assert tardifs[0] == ALERTE_ROUGE and tardifs[-1] == QUESTION_QUARTIER
     assert c.fiche.priorite == "rouge" and c.fiche.raison_modele == "raison du modèle"
 
 
@@ -108,8 +110,10 @@ def test_le_modele_ne_baisse_jamais(monkeypatch):
     modele(monkeypatch, ("orange", "à voir"), ("verte", "bénin"))
     c = conv_mod.Conversation()
     c.repondre("j'ai le nez qui coule depuis 2 jours, 25 ans, Tokoin")
+    c.attendre_modele()
     c.repondre("non")
     c.repondre("Koffi")
+    c.attendre_modele()
     assert c.fiche.priorite == "orange" and c.fiche.raison_modele == "à voir"
 
 
@@ -119,6 +123,7 @@ def test_modele_en_panne_regles_seules(monkeypatch):
     monkeypatch.setattr(conv_mod, "tour_de_parole", panne)
     c = conv_mod.Conversation()
     c.repondre("j'ai de la fièvre depuis 2 jours, 25 ans, Tokoin")
+    c.attendre_modele()
     assert c.fiche.priorite == "orange" and c.fiche.raison_modele is None
 
 
@@ -140,7 +145,7 @@ def test_schema_et_delai_ollama(monkeypatch):
     monkeypatch.setattr(cerveau.ollama, "Client", client)
     with pytest.raises(cerveau.IaTropLente):
         cerveau.tour_de_parole([])
-    assert len(essais) == 1 and delais[0] <= cerveau.IA_TIMEOUT     # trop lent : pas de nouvel essai
+    assert len(essais) == 1 and delais[0] <= cerveau.IA_TIMEOUT_FOND     # trop lent : pas de nouvel essai
 
 
 # 6. Attendus décidés

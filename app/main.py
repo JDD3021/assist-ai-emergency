@@ -24,7 +24,8 @@ from app.noyau.cerveau import detecter_dangers  # noqa: E402
 from app.noyau.conversation import Conversation  # noqa: E402
 from app.noyau.messages import ACCUEIL, FICHE_DEJA_ENREGISTREE, SI_AGGRAVATION, signe_de_danger  # noqa: E402
 from app.noyau.orientation import DONNEES, message_orientation  # noqa: E402
-from app.noyau.stockage import changer_statut, conversations, enregistrer_fiche, lister_fiches  # noqa: E402
+from app.noyau.stockage import (changer_statut, conversations, enregistrer_fiche, lister_fiches,  # noqa: E402
+                                suivre_avis)  # noqa: E402
 
 RACINE = Path(__file__).resolve().parent.parent
 WEB = Path(__file__).resolve().parent / "web"
@@ -53,6 +54,7 @@ app.mount("/enregistrements", StaticFiles(directory=ENREGISTREMENTS), name="enre
 verrous: dict[str, threading.Lock] = {}     # un verrou par patient
 fin_conversation: dict[str, float] = {}     # heure de fin de la dernière conversation
 DELAI_NOUVELLE = 30 * 60                     # 30 min : après, un message = nouvelle conversation
+messages_tardifs: dict[str, list[str]] = {}  # alertes arrivées après coup, lues par le simulateur
 
 
 def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
@@ -81,19 +83,37 @@ def traiter_sms(telephone: str, texte: str, envoyer) -> dict:
         nouveau = conv is None or conv.termine
         if nouveau:
             conv = conversations[cle] = Conversation(telephone=telephone)
+            suivre_avis(conv, "message", _envoyer_apres_coup(envoyer))
 
-        reponses = conv.repondre(texte)
-        if nouveau and not reponses:
-            reponses = [ACCUEIL]
-        for r in reponses:
-            envoyer(telephone, r)
-        if conv.termine:
-            message_rdv = enregistrer_fiche(conv, canal="message")   # alerte le centre + rendez-vous
-            if message_rdv:
-                envoyer(telephone, message_rdv)
-                reponses.append(message_rdv)
-            fin_conversation[cle] = time.time()
-        return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": conv.termine}
+        with conv.verrou:      # l'avis du modèle attend que la réponse normale soit partie
+            reponses = conv.repondre(texte)
+            if nouveau and not reponses:
+                reponses = [ACCUEIL]
+            for r in reponses:
+                envoyer(telephone, r)
+            if conv.termine:
+                message_rdv = enregistrer_fiche(conv, canal="message")   # alerte le centre + rendez-vous
+                if message_rdv:
+                    envoyer(telephone, message_rdv)
+                    reponses.append(message_rdv)
+                fin_conversation[cle] = time.time()
+            return {"reponses": reponses, "fiche": conv.fiche.model_dump(), "termine": conv.termine}
+
+
+def _envoyer_apres_coup(envoyer):
+    def envoyer_et_noter(telephone: str, texte: str) -> None:
+        messages_tardifs.setdefault(telephone, []).append(texte)
+        fin_conversation[f"sms:{telephone}"] = time.time()
+        envoyer(telephone, texte)
+    return envoyer_et_noter
+
+
+@app.get("/api/messages")
+def api_messages(telephone: str) -> list[str]:
+    """Le simulateur SMS vient chercher les alertes arrivées après la réponse."""
+    if not telephone.startswith("+2289000000"):      # numéros FICTIFS du simulateur seulement
+        return []
+    return messages_tardifs.pop(telephone, [])
 
 
 # --- Étape 5 : le tableau de bord des soignants ----------------------------------------------

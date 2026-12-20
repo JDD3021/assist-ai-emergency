@@ -1,4 +1,4 @@
-"""Le patient ne doit pas attendre le modèle plus de IA_TIMEOUT secondes."""
+"""Le patient n'attend jamais le modèle : il travaille en arrière-plan."""
 import time
 from types import SimpleNamespace
 
@@ -12,12 +12,13 @@ def test_modele_lent_question_fixe_en_moins_de_7_s(monkeypatch, capsys):
         time.sleep(10)
         raise AssertionError("trop tard")
     monkeypatch.setattr(cerveau.ollama, "Client", lambda **k: SimpleNamespace(chat=lent))
-    monkeypatch.setattr(cerveau, "IA_TIMEOUT", 6)
+    monkeypatch.setattr(cerveau, "IA_TIMEOUT_FOND", 6)
     c = conv_mod.Conversation()
     debut = time.monotonic()
     reponses = c.repondre("j'ai mal au ventre")
-    assert time.monotonic() - debut < 7
+    assert time.monotonic() - debut < 1      # pas même les 6 s
     assert reponses == [QUESTION_AGE] and c.fiche.symptomes == ["j'ai mal au ventre"]
+    assert c.attendre_modele() == []
     assert "IA : abandon après 6 s (plan B)" in capsys.readouterr().out
 
 
@@ -28,7 +29,7 @@ def test_les_deux_essais_partagent_le_delai(monkeypatch):
         raise RuntimeError("token repeat limit reached")
     erreur_puis_lent.appels = 0
     monkeypatch.setattr(cerveau.ollama, "Client", lambda **k: SimpleNamespace(chat=erreur_puis_lent))
-    monkeypatch.setattr(cerveau, "IA_TIMEOUT", 1)
+    monkeypatch.setattr(cerveau, "IA_TIMEOUT_FOND", 1)
     debut = time.monotonic()
     try:
         cerveau.tour_de_parole([])
@@ -49,8 +50,10 @@ def test_pas_dappel_pour_une_reponse_courte(monkeypatch, capsys):
     assert c.repondre("30 ans") == [QUESTION_DUREE]
     c.repondre("2 jours")
     assert c.repondre("Tokoin") == [QUESTION_DANGER]
+    c.attendre_modele()
     assert len(appels) == 1
     sortie = capsys.readouterr().out
     assert sortie.count("IA : ") == 4 and "IA : non appelée (les règles suffisent)" in sortie
     c.repondre("non mais depuis ce matin il dort beaucoup et parle peu")   # nouvelle description
+    c.attendre_modele()
     assert len(appels) == 2

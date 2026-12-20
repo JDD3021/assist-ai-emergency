@@ -22,6 +22,7 @@ def faux_modele(monkeypatch):
 def test_2a_le_modele_ne_remplit_pas_signes_de_danger(faux_modele):
     c = conv_mod.Conversation()
     c.repondre("J'ai de la fièvre")
+    c.attendre_modele()
     assert c.fiche.signes_de_danger == []
     assert c.fiche.priorite == "orange"       # « rouge » du modèle sans danger du code => orange
     assert c.fiche.age is None and c.fiche.quartier is None   # âge et quartier du modèle ignorés
@@ -115,6 +116,7 @@ def test_conversation_continue_sans_le_modele(monkeypatch):
     r = c.repondre("Mon enfant de 6 ans a mal au ventre depuis hier, on est à Anfamé")
     assert r == [QUESTION_DANGER]                       # le code a tout extrait : question fixe
     assert c.fiche.symptomes and c.fiche.quartier == "anfame" and c.fiche.age == 6
+    c.attendre_modele()
     c.repondre("je ne sais pas")
     c.repondre("non")
     assert c.termine and c.fiche.priorite == "orange" and not c.modele_disponible

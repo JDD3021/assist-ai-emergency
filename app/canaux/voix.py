@@ -19,7 +19,8 @@ from fastapi.responses import Response
 
 from app.noyau.conversation import Conversation
 from app.noyau.messages import ACCUEIL, FIN_APPEL
-from app.noyau.stockage import conversations, enregistrer_fiche
+from app.noyau.stockage import conversations, enregistrer_fiche, suivre_avis
+from app.canaux.sms_africastalking import envoyer_sms
 from app.audio.transcription import transcrire_url
 
 router = APIRouter()
@@ -67,6 +68,8 @@ def appel_vocal(
     if cle not in conversations:
         # Début de l'appel : on accueille et on enregistre la première réponse.
         conversations[cle] = Conversation(telephone=callerNumber)
+        # alerte arrivée après coup : envoyée par SMS (l'appelant a peut-être raccroché)
+        suivre_avis(conversations[cle], "voix", envoyer_sms)
         return xml([ACCUEIL + " Parlez après le bip, puis appuyez sur dièse."], enregistrer=True)
 
     conv = conversations[cle]
@@ -81,11 +84,14 @@ def appel_vocal(
     if not texte:
         return xml(["Je n'ai pas compris. Pouvez-vous répéter après le bip ?"], enregistrer=True)
 
-    reponses = conv.repondre(texte)
-    print(f"  Le cerveau (Ollama) a répondu   [{time.perf_counter() - t1:.1f} s]")
-    if conv.termine:
-        message_rdv = enregistrer_fiche(conv, canal="voix")
-        conversations.pop(cle, None)
-        fin = reponses + ([message_rdv.replace("📅 ", "")] if message_rdv else [])
-        return xml(fin + [FIN_APPEL], enregistrer=False)
+    with conv.verrou:      # l'avis du modèle ne doit pas modifier la fiche pendant ce tour
+        # alerte arrivée depuis la dernière phrase : on la lit d'abord
+        tardives, conv.messages_tardifs = conv.messages_tardifs, []
+        reponses = tardives + conv.repondre(texte)
+        print(f"  Réponse prête   [{time.perf_counter() - t1:.1f} s]")
+        if conv.termine:
+            message_rdv = enregistrer_fiche(conv, canal="voix")
+            conversations.pop(cle, None)
+            fin_appel = reponses + ([message_rdv.replace("📅 ", "")] if message_rdv else [])
+            return xml(fin_appel + [FIN_APPEL], enregistrer=False)
     return xml(reponses, enregistrer=True)

@@ -72,8 +72,9 @@ def passer_un_cas(cas: dict) -> dict:
             erreur = f"{type(e).__name__}: {e}"
             break
         durees.append(time.perf_counter() - debut)
+        reponses = reponses + conv.attendre_modele()      # avis arrivé après la réponse
         echanges.append((texte, reponses))
-        if conv.termine:
+        if conv.termine or not reponses:
             break
         questions += 1
         texte = reponse_du_patient(cas, reponses[-1])

@@ -24,7 +24,8 @@ from app.noyau.negation import est_nie, morceaux, normaliser
 from app.noyau.orientation import message_orientation
 
 MODELE = os.getenv("MODELE", "gemma3:4b")
-IA_TIMEOUT = float(os.getenv("IA_TIMEOUT", "6"))   # secondes ; au-delà, plan B (règles seules)
+# Le modèle tourne en arrière-plan : le patient ne l'attend pas. Au-delà, on abandonne son avis.
+IA_TIMEOUT_FOND = float(os.getenv("IA_TIMEOUT_FOND", "60"))
 
 CONSIGNES = """Tu es un assistant d'accueil pour un service de santé au Togo.
 Ton rôle : poser des questions courtes, une seule à la fois, en français simple,
@@ -176,8 +177,8 @@ def _appeler_avec_limite(historique: list[dict], limite: float):
 def tour_de_parole(historique: list[dict]) -> ReponseAgent:
     """Envoie toute la conversation au modèle et récupère une réponse structurée.
     En cas d'erreur (ex. « token repeat limit »), on réessaie UNE fois ; sinon l'erreur remonte
-    et Conversation continue sans le modèle. Les deux essais PARTAGENT le même délai IA_TIMEOUT."""
-    echeance = time.monotonic() + IA_TIMEOUT
+    et Conversation continue sans le modèle. Les deux essais PARTAGENT le même délai."""
+    echeance = time.monotonic() + IA_TIMEOUT_FOND
     derniere_erreur: Exception = IaTropLente()
     for _ in range(2):
         reste = echeance - time.monotonic()

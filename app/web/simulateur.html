@@ -64,6 +64,13 @@ function creerTelephone(numero) {
       attente.textContent = "Erreur : le serveur ne répond pas.";
     }
   });
+  // Alerte envoyée après coup (avis du modèle) : on vient la chercher.
+  setInterval(async () => {
+    try {
+      const rep = await fetch("/api/messages?telephone=" + encodeURIComponent(numero));
+      (await rep.json()).forEach((r) => bulle(r, "lui"));
+    } catch (err) {}
+  }, 3000);
   return tel;
 }
 

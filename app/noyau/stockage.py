@@ -58,6 +58,9 @@ def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
     le patient doit y aller TOUT DE SUITE, pas demain)."""
     f = conv.fiche
     centre = orienter(f) or {}
+    if conv.numero_fiche is not None:
+        _mettre_a_jour(conv.numero_fiche, f, centre)
+        return None
     rdv = None
     if f.priorite != "rouge" and centre:
         rdv = _prochain_creneau(centre["nom"])
@@ -71,13 +74,47 @@ def enregistrer_fiche(conv: Conversation, canal: str) -> str | None:
              json.dumps(f.signes_de_danger, ensure_ascii=False), f.quartier, f.priorite,
              centre.get("nom"), centre.get("telephone"),
              rdv.isoformat(timespec="minutes") if rdv else None, "nouveau",
-             f"{f.gravite_modele} : {f.raison_modele}" if f.raison_modele else None))
+             _raison(f)))
         _db.commit()
-        numero = cur.lastrowid
+        numero = conv.numero_fiche = cur.lastrowid
     if rdv is None:
         return None
     return (f"📅 Rendez-vous réservé : {JOURS[rdv.weekday()]} {rdv:%d/%m} à {rdv:%Hh%M} "
             f"au {centre['nom']}. Votre numéro de dossier : {numero}.")
+
+
+def _raison(f) -> str | None:
+    return f"{f.gravite_modele} : {f.raison_modele}" if f.raison_modele else None
+
+
+def _mettre_a_jour(numero: int, f, centre: dict) -> None:
+    """Le patient a complété sa fiche, ou le modèle a donné son avis après l'enregistrement."""
+    with _verrou:
+        ancienne = _db.execute("SELECT priorite FROM fiches WHERE id = ?", (numero,)).fetchone()
+        _db.execute(
+            "UPDATE fiches SET nom = ?, age = ?, symptomes = ?, debut_symptomes = ?, signes_de_danger = ?, "
+            "quartier = ?, priorite = ?, raison_modele = ? WHERE id = ?",
+            (f.nom, f.age, json.dumps(f.symptomes, ensure_ascii=False), f.debut_symptomes,
+             json.dumps(f.signes_de_danger, ensure_ascii=False), f.quartier, f.priorite, _raison(f), numero))
+        if f.priorite == "rouge":
+            # centre avec urgences, plus de rendez-vous ; « nouveau » pour que le tableau sonne
+            _db.execute("UPDATE fiches SET centre = ?, telephone_centre = ?, rendez_vous = NULL WHERE id = ?",
+                        (centre.get("nom"), centre.get("telephone"), numero))
+            if ancienne["priorite"] != "rouge":
+                _db.execute("UPDATE fiches SET statut = 'nouveau' WHERE id = ?", (numero,))
+        _db.commit()
+
+
+def suivre_avis(conv: Conversation, canal: str, envoyer) -> None:
+    """Branche ce qui se passe quand l'avis du modèle arrive après la réponse au patient."""
+    def apres_avis(messages: list[str]) -> None:
+        with conv.verrou:
+            # rouge : la fiche doit être au tableau tout de suite, même si la conversation continue
+            if messages or conv.numero_fiche is not None:
+                enregistrer_fiche(conv, canal)
+        for message in messages:
+            envoyer(conv.telephone, message)
+    conv.sur_avis = apres_avis
 
 
 def lister_fiches(centre: str | None = None) -> list[dict]:

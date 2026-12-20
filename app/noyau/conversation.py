@@ -7,11 +7,17 @@ Le principe : LE CODE DÉCIDE, le modèle propose.
   (rouge / orange / verte : voir priorite.py).
 - Le modèle résume les symptômes et repère un nom. Ce qu'il met dans `signes_de_danger`,
   `age`, `quartier`, `priorite`... est IGNORÉ.
+- Le patient n'attend JAMAIS le modèle : les règles répondent tout de suite, le modèle travaille
+  en arrière-plan.
 - Filet de sécurité : son `gravite_estimee` peut AGGRAVER la priorité des règles, jamais la
-  baisser. S'il tombe en panne, la conversation continue avec les règles seules.
+  baisser. S'il monte à « rouge » après coup, l'alerte est envoyée au patient (`sur_avis`).
+  S'il tombe en panne, on garde les règles seules.
 """
 import re
+import threading
 import time
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
 
 from app.noyau.cerveau import (CONSIGNES, SIGNE_DECLARE, IaTropLente, detecter_dangers, nettoyer,
@@ -26,6 +32,9 @@ from app.noyau.orientation import chercher_quartier, message_orientation, simpli
 
 MAX_TENTATIVES = 2     # après 2 questions sans réponse utilisable sur un champ, on passe au suivant
 MOTS_REPONSE_COURTE = 6   # au-delà, la réponse ajoute une description : le modèle la lit
+# Un seul appel au modèle à la fois (Ollama les traiterait l'un après l'autre de toute façon).
+_file_ia = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ia")
+_SALUTATION = re.compile(r"^\W*(bonjour|bonsoir|salut|bjr|bsr|slt)(\W+(svp|docteur))?\W*$")
 _OUI = re.compile(r"^\s*(oui|ouais|yes|si)\b")
 _PAS_DE_NOM = re.compile(r"^\s*(non|nan|aucun|rien|je prefere pas|pas de nom)\b")
 
@@ -51,6 +60,12 @@ class Conversation:
         self.messages_patient: list[str] = []
         self.modele_disponible = True
         self.gravite_modele: str | None = None   # la plus grave vue ; elle ne redescend jamais
+        self.verrou = threading.RLock()           # le patient et le modèle modifient la fiche
+        self.alerte_envoyee = False
+        self.numero_fiche: int | None = None      # ligne de la base, une fois enregistrée
+        self.sur_avis: Callable[[list[str]], None] | None = None   # prévenu après un avis du modèle
+        self.messages_tardifs: list[str] = []
+        self._taches: list[Future] = []
 
     @property
     def termine(self) -> bool:
@@ -89,12 +104,26 @@ class Conversation:
                            flags=re.IGNORECASE)[:60]
         return dangers
 
-    def _resumer_avec_le_modele(self, texte: str) -> None:
-        """Le modèle propose : symptômes et nom. Il ne décide ni du danger, ni du quartier, ni de la
-        priorité. S'il échoue (même après un nouvel essai), on continue sans lui."""
+    def _demander_au_modele(self, texte: str) -> None:
+        """Note tout de suite les symptômes (les mots du patient), puis demande l'avis du modèle
+        en arrière-plan."""
+        if not self.fiche.symptomes and not _SALUTATION.match(simplifier(texte)):
+            self.fiche.symptomes = [texte[:200]]
+        self._taches.append(_file_ia.submit(self._avis_du_modele, list(self.historique)))
+
+    def attendre_modele(self) -> list[str]:
+        """Attend les avis en cours (évaluation et tests) et rend les messages arrivés après coup."""
+        while self._taches:
+            self._taches.pop(0).result()
+        messages, self.messages_tardifs = self.messages_tardifs, []
+        return messages
+
+    def _avis_du_modele(self, historique: list[dict]) -> None:
+        """Le modèle propose : symptômes, nom et gravité. Il ne décide ni du quartier ni de l'âge.
+        S'il échoue (même après un nouvel essai), on garde les règles seules."""
         debut = time.monotonic()
         try:
-            reponse = tour_de_parole(self.historique)
+            reponse = tour_de_parole(historique)
             proposition = nettoyer(reponse.fiche)
         except Exception as erreur:
             self.modele_disponible = False
@@ -103,10 +132,18 @@ class Conversation:
                 print(f"IA : abandon après {duree:.0f} s (plan B)", flush=True)
             else:
                 print(f"IA : erreur {type(erreur).__name__} après {_secondes(duree)} (plan B)", flush=True)
-            if not self.fiche.symptomes:
-                self.fiche.symptomes = [texte[:200]]   # le premier message décrit le problème
             return
         print(f"IA : {_secondes(time.monotonic() - debut)}", flush=True)
+        with self.verrou:
+            messages = self._appliquer(reponse, proposition)
+        if self.sur_avis:
+            try:
+                self.sur_avis(messages)
+            except Exception as erreur:        # ne jamais perdre une alerte en silence
+                print(f"IA : ALERTE ou fiche non transmise ({type(erreur).__name__}: {erreur})", flush=True)
+
+    def _appliquer(self, reponse: ReponseAgent, proposition: FicheUrgence) -> list[str]:
+        """Met la fiche à jour. Renvoie les messages à envoyer si la priorité devient rouge."""
         gravite = reponse.gravite_estimee
         if gravite and (self.gravite_modele is None
                         or la_plus_grave(self.gravite_modele, gravite) != self.gravite_modele):
@@ -116,6 +153,19 @@ class Conversation:
             self.fiche.symptomes = proposition.symptomes
         if proposition.nom and not self.fiche.nom:
             self.fiche.nom = proposition.nom
+        f = self.fiche
+        f.priorite = self._calculer_priorite()
+        if f.priorite != "rouge" or self.alerte_envoyee:
+            return []                              # orange ou verte : la fiche suffit
+        self.alerte_envoyee = True
+        messages = [ALERTE_ROUGE, message_orientation(f)]
+        if f.quartier is None and not self.termine:
+            self.etat = "attente_quartier"
+            messages += self._poser("quartier", QUESTION_QUARTIER)
+        else:
+            self.etat = "termine"
+        self.messages_tardifs += messages
+        return messages
 
     def _calculer_priorite(self) -> str:
         f = self.fiche
@@ -126,6 +176,7 @@ class Conversation:
     def _alerter(self, texte: str) -> list[str]:
         f = self.fiche
         f.priorite = "rouge"
+        self.alerte_envoyee = True
         if not f.symptomes:
             f.symptomes = [texte[:200]]
         if f.quartier is None:
@@ -145,6 +196,10 @@ class Conversation:
     # --- un tour de conversation ------------------------------------------------------------
     def repondre(self, texte: str) -> list[str]:
         """Reçoit un message du patient, renvoie la liste des messages à lui envoyer."""
+        with self.verrou:
+            return self._repondre(texte)
+
+    def _repondre(self, texte: str) -> list[str]:
         texte = texte.strip()
         if not texte or self.termine:
             return []
@@ -176,12 +231,10 @@ class Conversation:
         # Le modèle ne lit que les descriptions libres. Une réponse courte à une question précise
         # (âge, durée, quartier, danger, nom) est entièrement traitée par le code.
         if demande in (None, "symptomes") or len(texte.split()) > MOTS_REPONSE_COURTE:
-            self._resumer_avec_le_modele(texte)
+            self._demander_au_modele(texte)
         else:
             print("IA : non appelée (les règles suffisent)", flush=True)
         f.priorite = self._calculer_priorite()
-        if f.priorite == "rouge":             # le modèle voit une urgence que les règles ignorent
-            return self._alerter(texte)
 
         # Une question sans réponse utilisable compte comme une tentative.
         if demande in ("symptomes", "age", "duree", "quartier") and not self._connu(demande):
