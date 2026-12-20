@@ -105,11 +105,12 @@ async function charger() {
           ${f.lien_carte ? `🗺️ ${texte(f.lieu || "position envoyée")} · <a href="${encodeURI(f.lien_carte)}" target="_blank" rel="noopener">Voir sur la carte</a><br>` : ""}
           ${f.notes.map(n => `<div class="note">📝 Note du patient : ${texte(n)}</div>`).join("")}
           ${f.rendez_vous ? "📅 RDV " + dateCourte(f.rendez_vous) + "<br>" : ""}
-          📱 ${texte(f.telephone)} (${texte(f.canal)}) · reçu ${dateCourte(f.recu_le)} · <i>${texte(f.statut)}</i>
+          📱 ${texte(f.numero_lisible || f.telephone)} (${texte(f.canal)}) · reçu ${dateCourte(f.recu_le)} · <i>${texte(f.statut)}</i>
         </div>
       </div>
       <div class="actions">
-        <a class="btn" href="tel:${texte(f.telephone.replace(/^tg:/, ""))}">📞 Rappeler</a>
+        ${f.numero_appel ? `<a class="btn" href="tel:${texte(f.numero_appel)}">📞 Rappeler</a>`
+          : `<span class="details">📵 Pas de numéro à appeler</span>`}
         ${f.statut === "nouveau" ? `<button class="principal" onclick="changerStatut(${f.id}, 'pris en charge')">✅ Pris en charge</button>` : ""}
         ${f.statut !== "terminé" ? `<button onclick="changerStatut(${f.id}, 'terminé')">Terminé</button>` : ""}
       </div>

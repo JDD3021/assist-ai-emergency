@@ -14,6 +14,7 @@ from pathlib import Path
 from app.noyau.conversation import Conversation
 from app.noyau.orientation import (JOURS, _minutes, est_ouvert, heure_actuelle, orienter,
                                    prochaine_ouverture, sans_rendez_vous)
+from app.noyau.telephone import numero_appel, numero_lisible
 
 conversations: dict[str, Conversation] = {}   # conversations en cours, clé = canal:numéro
 
@@ -183,6 +184,8 @@ def lister_fiches(centre: str | None = None) -> list[dict]:
         d["symptomes"] = json.loads(d["symptomes"] or "[]")
         d["signes_de_danger"] = json.loads(d["signes_de_danger"] or "[]")
         d["notes"] = json.loads(d["notes"] or "[]")
+        d["numero_appel"] = numero_appel(d["telephone"])
+        d["numero_lisible"] = numero_lisible(d["numero_appel"])
         lignes.append(d)
     return lignes
 
